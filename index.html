@@ -42,6 +42,10 @@ form .mic[hidden] + textarea { grid-column: 1 / 3; }
 .mic.on { background: #d93838; border-color: #d93838; animation: pulse 1.2s infinite; }
 @keyframes pulse { 50% { opacity: .55; } }
 .speak-tg { font: inherit; font-size: .78rem; font-weight: 700; border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; background: var(--surface); color: var(--muted); cursor: pointer; }
+.callbar { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 8px 16px; display: flex; align-items: center; gap: 10px; }
+.call { font: inherit; font-weight: 700; font-size: 1rem; border: 0; border-radius: 999px; padding: 12px 18px; background: #0b6b57; color: #fff; cursor: pointer; }
+.call.on { background: #d93838; }
+.callst { font-size: .82rem; color: var(--muted); }
 .vset { margin: 0 16px 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 10px; font-size: .9rem; }
 .vset label { display: grid; gap: 4px; }
 .vset select { font: inherit; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
@@ -72,7 +76,8 @@ button:disabled { opacity: .5; }
 
   <section class="vset" id="vset" hidden>
     <b>声の設定</b>
-    <label>声<select id="v-voice"></select></label>
+    <label>📞 会話の声（Gemini）<select id="v-live"></select></label>
+    <label>🔊 読み上げの声（端末）<select id="v-voice"></select></label>
     <label>高さ <span id="v-pitch-n"></span><input type="range" id="v-pitch" min="0.5" max="2" step="0.05"></label>
     <label>速さ <span id="v-rate-n"></span><input type="range" id="v-rate" min="0.6" max="1.6" step="0.05"></label>
     <div class="vrow"><button type="button" id="v-try">試しに聞く</button><button type="button" id="v-reset" class="sub">元に戻す</button><button type="button" id="v-close" class="sub">閉じる</button></div>
@@ -89,6 +94,10 @@ button:disabled { opacity: .5; }
   </section>
 
   <main id="main" hidden>
+    <div class="callbar" id="callbar" hidden>
+      <button type="button" class="call" id="call">📞 ルカと話す</button>
+      <span class="callst" id="callst"></span>
+    </div>
     <div class="log" id="log" aria-live="polite"></div>
     <div class="chips" id="chips">
       <button type="button" class="chip">今日の返却と貸出は？</button>
@@ -106,6 +115,146 @@ button:disabled { opacity: .5; }
   </main>
 </div>
 <script>
+// ルカと声で話す（Gemini Live API）の画面側。index.html（GitHub Pages）と admin.html（ためし）の両方で使う。
+//  new LukaLive({ getSession, runTool, onEvent }) → start({ mic }) / sendText(text) / stop()
+//  getSession(): Promise<{ ws, setup }>  …Google 側で作った一時的な鍵つきの接続先と最初の設定
+//  runTool(name, args): Promise<{ result }> …道具（料金・空き・返却…）を Google 側で動かす
+//  onEvent(type, data): 'status' | 'you'（話した言葉）| 'luka'（ルカの言葉）| 'turn'（1往復おわり）| 'tool' | 'error' | 'end' | 'audio'
+class LukaLive {
+  constructor(o) { this.o = o; this.ws = null; this.ctx = null; this.stream = null; this.node = null; this.srcs = new Set(); this.next = 0; this.ready = false; this.closed = false; this.bytesIn = 0; }
+  ev(t, d) { try { this.o.onEvent(t, d); } catch (e) { /* 画面の都合で止めない */ } }
+
+  async start(opt) {
+    opt = opt || {};
+    this.closed = false;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    this.ctx = new AC();
+    if (this.ctx.state === "suspended") await this.ctx.resume();
+    this.ev("status", "準備しています…");
+    if (opt.mic) {
+      this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+    }
+    const s = await this.o.getSession();
+    this.ev("status", "つないでいます…");
+    await new Promise((resolve, reject) => {
+      const ws = new WebSocket(s.ws);
+      this.ws = ws;
+      let opened = false;
+      ws.onopen = () => { opened = true; ws.send(JSON.stringify({ setup: s.setup })); };
+      ws.onerror = () => { if (!opened) reject(new Error("Gemini につながりませんでした")); };
+      ws.onclose = (e) => {
+        this.ready = false;
+        if (!opened) { reject(new Error("Gemini につながりませんでした（" + e.code + "）")); return; }
+        if (!this.closed) this.ev("error", "会話が切れました（" + e.code + (e.reason ? "：" + e.reason : "") + "）");
+        this.cleanup(); this.ev("end");
+      };
+      ws.onmessage = async (m) => {
+        let txt = m.data;
+        if (txt instanceof Blob) txt = await txt.text();
+        else if (txt instanceof ArrayBuffer) txt = new TextDecoder().decode(txt);
+        let j; try { j = JSON.parse(txt); } catch (e) { return; }
+        if (j.setupComplete) { this.ready = true; resolve(); return; }
+        this.onServer(j);
+      };
+    });
+    this.ev("status", opt.mic ? "話してください" : "つながりました");
+    if (opt.mic) await this.startMic();
+    // ルカから「会長、何かお手伝いしましょうか？」と話しかけてもらう
+    if (opt.greet !== false) this.sendText("（会話がつながりました。あいさつしてください）");
+  }
+
+  async startMic() {
+    const code = `class R extends AudioWorkletProcessor {
+      constructor(){ super(); this.r = sampleRate / 16000; this.pos = 0; this.acc = 0; this.n = 0; this.buf = []; }
+      process(inputs){ const ch = inputs[0] && inputs[0][0]; if (!ch) return true;
+        for (let i = 0; i < ch.length; i++) { this.acc += ch[i]; this.n++; this.pos += 1;
+          if (this.pos >= this.r) { this.pos -= this.r; this.buf.push(this.acc / this.n); this.acc = 0; this.n = 0; } }
+        if (this.buf.length >= 640) { const o = new Int16Array(this.buf.length);
+          for (let i = 0; i < this.buf.length; i++) { const s = Math.max(-1, Math.min(1, this.buf[i])); o[i] = s < 0 ? s * 0x8000 : s * 0x7fff; }
+          this.port.postMessage(o.buffer, [o.buffer]); this.buf = []; }
+        return true; } }
+      registerProcessor("luka-rec", R);`;
+    const url = URL.createObjectURL(new Blob([code], { type: "application/javascript" }));
+    await this.ctx.audioWorklet.addModule(url);
+    const src = this.ctx.createMediaStreamSource(this.stream);
+    this.node = new AudioWorkletNode(this.ctx, "luka-rec");
+    this.node.port.onmessage = (e) => {
+      if (!this.ready || !this.ws || this.ws.readyState !== 1) return;
+      this.ws.send(JSON.stringify({ realtimeInput: { audio: { data: LukaLive.b64(e.data), mimeType: "audio/pcm;rate=16000" } } }));
+    };
+    src.connect(this.node);
+    // 出力につながないと止まるブラウザがあるので、音を出さずにつなぐ
+    const mute = this.ctx.createGain(); mute.gain.value = 0; this.node.connect(mute); mute.connect(this.ctx.destination);
+  }
+
+  sendText(text) {
+    if (!this.ws || this.ws.readyState !== 1) return;
+    this.ws.send(JSON.stringify({ clientContent: { turns: [{ role: "user", parts: [{ text }] }], turnComplete: true } }));
+  }
+
+  onServer(j) {
+    if (j.serverContent) {
+      const sc = j.serverContent;
+      if (sc.interrupted) { this.stopPlayback(); this.ev("status", "聞いています…"); }
+      if (sc.inputTranscription && sc.inputTranscription.text) this.ev("you", sc.inputTranscription.text);
+      if (sc.outputTranscription && sc.outputTranscription.text) this.ev("luka", sc.outputTranscription.text);
+      const parts = (sc.modelTurn && sc.modelTurn.parts) || [];
+      parts.forEach((p) => { if (p.inlineData && p.inlineData.data) this.play(p.inlineData.data); else if (p.text && !p.thought) this.ev("luka", p.text); });
+      if (sc.turnComplete) this.ev("turn");
+    }
+    if (j.toolCall && j.toolCall.functionCalls) {
+      j.toolCall.functionCalls.forEach((fc) => {
+        this.ev("tool", fc.name);
+        this.o.runTool(fc.name, fc.args || {}).then((r) => {
+          if (!this.ws || this.ws.readyState !== 1) return;
+          this.ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result: r.result } }] } }));
+        }).catch((e) => {
+          if (!this.ws || this.ws.readyState !== 1) return;
+          this.ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: fc.id, name: fc.name, response: { result: { error: String(e && e.message || e) } } }] } }));
+        });
+      });
+    }
+    if (j.goAway) this.ev("status", "まもなく会話が切れます");
+  }
+
+  play(b64) {
+    const bin = atob(b64), n = bin.length >> 1;
+    this.bytesIn += bin.length;
+    const f = new Float32Array(n);
+    for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; f[i] = v / 32768; }
+    const buf = this.ctx.createBuffer(1, n, 24000);
+    buf.copyToChannel(f, 0);
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf; src.connect(this.ctx.destination);
+    const t = Math.max(this.ctx.currentTime + 0.04, this.next);
+    src.start(t); this.next = t + buf.duration;
+    this.srcs.add(src); src.onended = () => this.srcs.delete(src);
+    this.ev("audio", this.bytesIn);
+  }
+  stopPlayback() { this.srcs.forEach((s) => { try { s.stop(); } catch (e) { /* */ } }); this.srcs.clear(); this.next = 0; }
+
+  stop() {
+    this.closed = true;
+    try { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } })); } catch (e) { /* */ }
+    try { if (this.ws) this.ws.close(); } catch (e) { /* */ }
+    this.cleanup();
+  }
+  cleanup() {
+    this.ready = false;
+    if (this.stream) { this.stream.getTracks().forEach((t) => t.stop()); this.stream = null; }
+    if (this.node) { try { this.node.disconnect(); } catch (e) { /* */ } this.node = null; }
+    this.stopPlayback();
+    if (this.ctx) { try { this.ctx.close(); } catch (e) { /* */ } this.ctx = null; }
+  }
+  static b64(buf) {
+    const u = new Uint8Array(buf); let s = "";
+    for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+}
+</script>
+
+<script>
 const $ = (id) => document.getElementById(id);
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -118,15 +267,14 @@ let pass = store.get("lukaPass") || "";
 //  Google の中で開いたとき：google.script.run。外（GitHub Pages）で開いたとき：GAS_URL へ POST（doPost）
 const GAS_URL = "https://script.google.com/macros/s/AKfycbz7aiPcysSOkivMKpPCm4aX3JlOqhotG2hmV6eBgmBGDgfzhoLPnb3iFoduQ9bJ1qGD/exec";
 const inGas = !!(window.google && google.script && google.script.run);
-function api(fn, pass, question, history) {
+// api(action, { pass, question, history, voice, name, args })
+const GS_FN = { hello: (r, b) => r.hello(b.pass), ask: (r, b) => r.ask(b.pass, b.question, b.history),
+  live: (r, b) => r.liveStart(b.pass, b.voice), tool: (r, b) => r.liveTool(b.pass, b.name, b.args) };
+function api(fn, b) {
   return new Promise((res, rej) => {
-    if (inGas) {
-      const r = google.script.run.withSuccessHandler(res).withFailureHandler(rej);
-      if (fn === "hello") r.hello(pass); else r.ask(pass, question, history);
-      return;
-    }
+    if (inGas) { GS_FN[fn](google.script.run.withSuccessHandler(res).withFailureHandler(rej), b); return; }
     fetch(GAS_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: fn, pass, question, history }) })
+      body: JSON.stringify(Object.assign({ action: fn }, b)) })
       .then((x) => x.json())
       .then((j) => (j.ok ? res(j.data) : rej(new Error(j.error))))
       .catch(() => rej(new Error("ルカにつながりませんでした。電波の良いところで、もう一度送ってください")));
@@ -146,7 +294,7 @@ function add(kind, text) {
 function fmt(iso) { if (!iso) return ""; const d = new Date(iso); return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
 
 function start() {
-  api("hello", pass).then((r) => {
+  api("hello", { pass }).then((r) => {
     $("gate").hidden = true; $("main").hidden = false;
     $("sub").textContent = "予約データ " + fmt(r.fetchedAt) + " 時点" + (r.ai ? "" : "（準備中：キー未設定）");
     if (!$("log").children.length) { add("luka", "会長、何かお手伝いしましょうか？"); say("会長、何かお手伝いしましょうか？"); }
@@ -259,6 +407,57 @@ $("mic").addEventListener("click", () => {
   listen();
 });
 
+
+// ---- 📞 ルカと話す（Gemini Live）。マイクが使えるところ（GitHub Pages）だけ
+const LIVE_VOICES = ["Kore", "Aoede", "Leda", "Zephyr", "Callirrhoe", "Autonoe", "Despina", "Erinome", "Laomedeia", "Achernar", "Gacrux", "Pulcherrima", "Vindemiatrix", "Sulafat",
+  "Puck", "Charon", "Fenrir", "Orus", "Enceladus", "Iapetus", "Umbriel", "Algieba", "Algenib", "Rasalgethi", "Alnilam", "Schedar", "Achird", "Zubenelgenubi", "Sadachbia", "Sadaltager"];
+const canCall = canListen && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && !!window.AudioWorkletNode && typeof LukaLive !== "undefined";
+(function () {
+  const sel = $("v-live");
+  LIVE_VOICES.forEach((v, k) => { const o = document.createElement("option"); o.value = v; o.textContent = v + (k < 14 ? "（女性的）" : "（男性的）"); sel.appendChild(o); });
+  sel.value = store.get("lukaLiveVoice") || "Kore";
+  sel.addEventListener("change", () => store.set("lukaLiveVoice", sel.value));
+})();
+let call = null, youEl = null, lukaEl = null;
+function callUi(on) {
+  $("call").classList.toggle("on", on);
+  $("call").textContent = on ? "■ 会話を終える" : "📞 ルカと話す";
+  $("mic").disabled = on; $("send").disabled = on;
+}
+function bubble(kind, text) {
+  // 1往復のあいだは同じ吹き出しに言葉を足していく
+  if (kind === "me") { if (!youEl) youEl = add("me", ""); youEl.lastChild.nodeValue += text; youEl.scrollIntoView({ block: "end" }); }
+  else { if (!lukaEl) lukaEl = add("luka", ""); lukaEl.lastChild.nodeValue += text; lukaEl.scrollIntoView({ block: "end" }); }
+}
+if (canCall) {
+  $("callbar").hidden = false;
+  $("call").addEventListener("click", async () => {
+    if (call) { call.stop(); call = null; callUi(false); $("callst").textContent = ""; return; }
+    if (canSpeak) speechSynthesis.cancel();
+    callUi(true);
+    youEl = null; lukaEl = null;
+    call = new LukaLive({
+      getSession: () => api("live", { pass, voice: $("v-live").value }),
+      runTool: (name, args) => api("tool", { pass, name, args }),
+      onEvent: (t, d) => {
+        if (t === "status") $("callst").textContent = d;
+        else if (t === "you") { lukaEl = null; bubble("me", d); }
+        else if (t === "luka") { youEl = null; bubble("luka", d); $("callst").textContent = "ルカが話しています（話しかけると止まります）"; }
+        else if (t === "turn") { youEl = null; lukaEl = null; $("callst").textContent = "話してください"; }
+        else if (t === "tool") $("callst").textContent = "調べています…";
+        else if (t === "error") add("err", d);
+        else if (t === "end") { call = null; callUi(false); $("callst").textContent = ""; }
+      }
+    });
+    try { await call.start({ mic: true }); }
+    catch (e) {
+      const m = String(e && e.message || e);
+      add("err", /Permission|NotAllowed|denied/i.test(m) ? "マイクが使えませんでした。ブラウザの設定でマイクを許可してください。" : m);
+      if (call) call.stop(); call = null; callUi(false); $("callst").textContent = "";
+    }
+  });
+}
+
 function send(text) {
   text = String(text || "").trim();
   if (!text) return;
@@ -267,7 +466,7 @@ function send(text) {
   $("q").value = ""; grow();
   $("send").disabled = true;
   const w = add("luka wait", "調べています…");
-  api("ask", pass, text, chat.slice()).then((r) => {
+  api("ask", { pass, question: text, history: chat.slice() }).then((r) => {
     w.remove(); $("send").disabled = false;
     const el = add("luka", r.text);
     if (r.sec) { const t = document.createElement("span"); t.className = "took"; t.textContent = r.sec + "秒"; el.appendChild(t); }
@@ -290,6 +489,6 @@ $("chips").addEventListener("click", (e) => { const b = e.target.closest(".chip"
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.4.0 -->
+<!-- ルカ v1.5.0 -->
 </body>
 </html>
