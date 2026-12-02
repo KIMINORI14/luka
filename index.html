@@ -42,6 +42,12 @@ form .mic[hidden] + textarea { grid-column: 1 / 3; }
 .mic.on { background: #d93838; border-color: #d93838; animation: pulse 1.2s infinite; }
 @keyframes pulse { 50% { opacity: .55; } }
 .speak-tg { font: inherit; font-size: .78rem; font-weight: 700; border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; background: var(--surface); color: var(--muted); cursor: pointer; }
+.vset { margin: 0 16px 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 10px; font-size: .9rem; }
+.vset label { display: grid; gap: 4px; }
+.vset select { font: inherit; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+.vrow { display: flex; gap: 8px; flex-wrap: wrap; }
+.vrow button { font: inherit; font-weight: 700; border: 0; border-radius: 8px; padding: 9px 14px; background: var(--luka-ink); color: #fff; cursor: pointer; }
+.vrow button.sub { background: transparent; color: var(--muted); border: 1px solid var(--line); }
 .speak-tg[aria-pressed="true"] { background: var(--luka-ink); color: #fff; border-color: var(--luka-ink); }
 textarea { font: inherit; font-size: 1rem; resize: none; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; background: var(--bg); color: var(--ink); min-height: 44px; max-height: 140px; }
 button.send { font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 0 16px; background: var(--luka-ink); color: #fff; cursor: pointer; }
@@ -61,7 +67,17 @@ button:disabled { opacity: .5; }
     <div class="av" aria-hidden="true">ル</div>
     <div style="flex:1"><h1>ルカ</h1><div class="sub" id="sub">業務レンタカー大正店の質問係</div></div>
     <button type="button" class="speak-tg" id="speak-tg" aria-pressed="false" title="答えを声で読み上げる">🔊 読み上げ</button>
+    <button type="button" class="speak-tg" id="voice-open" title="声の設定">⚙︎</button>
   </header>
+
+  <section class="vset" id="vset" hidden>
+    <b>声の設定</b>
+    <label>声<select id="v-voice"></select></label>
+    <label>高さ <span id="v-pitch-n"></span><input type="range" id="v-pitch" min="0.5" max="2" step="0.05"></label>
+    <label>速さ <span id="v-rate-n"></span><input type="range" id="v-rate" min="0.6" max="1.6" step="0.05"></label>
+    <div class="vrow"><button type="button" id="v-try">試しに聞く</button><button type="button" id="v-reset" class="sub">元に戻す</button><button type="button" id="v-close" class="sub">閉じる</button></div>
+    <p class="note" style="padding:0">選べる声は端末に入っている日本語の声です。iPhone は「設定 → アクセシビリティ → 読み上げコンテンツ → 声 → 日本語」で、より自然な声（拡張・プレミアム）を追加できます。この端末に覚えます。</p>
+  </section>
 
   <section class="gate" id="gate" hidden>
     <b>合言葉を入れてください</b>
@@ -164,9 +180,40 @@ $("speak-tg").addEventListener("click", () => setSpeak(!speakOn));
 if (canListen) $("mic").hidden = false;
 else { $("voice-hint").hidden = false; $("voice-hint").textContent = "話して聞くときは、キーボードのマイクのボタンを使ってください。"; }
 
+// 声の設定（端末に覚える）：声の名前・高さ・速さ
+const VDEF = { name: "", pitch: 1, rate: 1.1 };
+let vset = Object.assign({}, VDEF);
+try { Object.assign(vset, JSON.parse(store.get("lukaVoice") || "{}")); } catch (e) { /* 既定のまま */ }
+function jaVoices() { return canSpeak ? speechSynthesis.getVoices().filter((v) => /^ja/i.test(v.lang)) : []; }
 function jaVoice() {
-  const vs = canSpeak ? speechSynthesis.getVoices() : [];
-  return vs.find((v) => /ja[-_]JP/i.test(v.lang) && /Kyoko|O-ren|Otoya|Google/i.test(v.name)) || vs.find((v) => /^ja/i.test(v.lang)) || null;
+  const vs = jaVoices();
+  return vs.find((v) => v.name === vset.name) || vs.find((v) => /Kyoko|O-ren|Otoya|Google/i.test(v.name)) || vs[0] || null;
+}
+function fillVoices() {
+  const vs = jaVoices(), sel = $("v-voice");
+  sel.innerHTML = "";
+  if (!vs.length) { const o = document.createElement("option"); o.textContent = "（日本語の声が見つかりません）"; sel.appendChild(o); return; }
+  vs.forEach((v) => { const o = document.createElement("option"); o.value = v.name; o.textContent = v.name + (v.localService ? "" : "（ネット）"); sel.appendChild(o); });
+  const cur = jaVoice(); if (cur) sel.value = cur.name;
+}
+function showVset() {
+  $("v-pitch").value = vset.pitch; $("v-pitch-n").textContent = Number(vset.pitch).toFixed(2);
+  $("v-rate").value = vset.rate; $("v-rate-n").textContent = Number(vset.rate).toFixed(2);
+}
+function saveVset() { store.set("lukaVoice", JSON.stringify(vset)); }
+if (canSpeak) {
+  fillVoices();
+  speechSynthesis.onvoiceschanged = fillVoices;   // 声の一覧はあとから届くことがある
+  showVset();
+  $("voice-open").addEventListener("click", () => { $("vset").hidden = !$("vset").hidden; fillVoices(); showVset(); });
+  $("v-close").addEventListener("click", () => { $("vset").hidden = true; });
+  $("v-voice").addEventListener("change", (e) => { vset.name = e.target.value; saveVset(); });
+  $("v-pitch").addEventListener("input", (e) => { vset.pitch = +e.target.value; showVset(); saveVset(); });
+  $("v-rate").addEventListener("input", (e) => { vset.rate = +e.target.value; showVset(); saveVset(); });
+  $("v-try").addEventListener("click", () => { const on = speakOn; speakOn = true; say("会長、何かお手伝いしましょうか？"); speakOn = on; });
+  $("v-reset").addEventListener("click", () => { vset = Object.assign({}, VDEF); saveVset(); fillVoices(); showVset(); });
+} else {
+  $("voice-open").hidden = true;
 }
 function say(text, done) {
   if (!speakOn || !canSpeak) { if (done) done(); return; }
@@ -174,7 +221,7 @@ function say(text, done) {
   // 読み上げ用に、記号と（予約データ…時点）の添え書きを外す
   const t = String(text).replace(/（予約データ[^）]*）/g, "").replace(/[・【】「」]/g, " ").replace(/\n+/g, "。");
   const u = new SpeechSynthesisUtterance(t);
-  u.lang = "ja-JP"; u.rate = 1.1;
+  u.lang = "ja-JP"; u.rate = vset.rate; u.pitch = vset.pitch;
   const v = jaVoice(); if (v) u.voice = v;
   u.onend = () => { if (done) done(); };
   u.onerror = () => { if (done) done(); };
@@ -243,6 +290,6 @@ $("chips").addEventListener("click", (e) => { const b = e.target.closest(".chip"
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.3.0 -->
+<!-- ルカ v1.4.0 -->
 </body>
 </html>
