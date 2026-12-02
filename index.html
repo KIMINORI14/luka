@@ -81,7 +81,7 @@ button:disabled { opacity: .5; }
     <label>高さ <span id="v-pitch-n"></span><input type="range" id="v-pitch" min="0.5" max="2" step="0.05"></label>
     <label>速さ <span id="v-rate-n"></span><input type="range" id="v-rate" min="0.6" max="1.6" step="0.05"></label>
     <div class="vrow"><button type="button" id="v-try">試しに聞く</button><button type="button" id="v-reset" class="sub">元に戻す</button><button type="button" id="v-close" class="sub">閉じる</button></div>
-    <p class="note" style="padding:0">選べる声は端末に入っている日本語の声です。iPhone は「設定 → アクセシビリティ → 読み上げコンテンツ → 声 → 日本語」で、より自然な声（拡張・プレミアム）を追加できます。この端末に覚えます。</p>
+    <p class="note" style="padding:0">📞の声はどれも日本語で話します（かっこ内は声の名前）。🔊の声は端末に入っている日本語の声です。iPhone は「設定 → アクセシビリティ → 読み上げコンテンツ → 声 → 日本語」で、より自然な声（拡張・プレミアム）を追加できます。この端末に覚えます。</p>
   </section>
 
   <section class="gate" id="gate" hidden>
@@ -414,7 +414,10 @@ const LIVE_VOICES = ["Kore", "Aoede", "Leda", "Zephyr", "Callirrhoe", "Autonoe",
 const canCall = canListen && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && !!window.AudioWorkletNode && typeof LukaLive !== "undefined";
 (function () {
   const sel = $("v-live");
-  LIVE_VOICES.forEach((v, k) => { const o = document.createElement("option"); o.value = v; o.textContent = v + (k < 14 ? "（女性的）" : "（男性的）"); sel.appendChild(o); });
+  // 名前は英語だが、どの声も日本語で話す。選ぶときは日本語の説明で
+  const DESC = { Kore: "きりっと", Aoede: "さわやか", Leda: "若々しい", Zephyr: "明るい", Callirrhoe: "おおらか", Autonoe: "はきはき", Despina: "なめらか", Erinome: "はっきり", Laomedeia: "元気", Achernar: "やわらか", Gacrux: "大人っぽい", Pulcherrima: "前向き", Vindemiatrix: "やさしい", Sulafat: "あたたかい",
+    Puck: "元気", Charon: "落ち着いた説明口調", Fenrir: "勢いがある", Orus: "きりっと", Enceladus: "息まじり", Iapetus: "はっきり", Umbriel: "おおらか", Algieba: "なめらか", Algenib: "しゃがれ声", Rasalgethi: "説明上手", Alnilam: "力強い", Schedar: "落ち着き", Achird: "親しみやすい", Zubenelgenubi: "くだけた", Sadachbia: "生き生き", Sadaltager: "物知り" };
+  LIVE_VOICES.forEach((v, k) => { const o = document.createElement("option"); o.value = v; o.textContent = (k < 14 ? "女性・" : "男性・") + DESC[v] + "（" + v + "）"; sel.appendChild(o); });
   sel.value = store.get("lukaLiveVoice") || "Kore";
   sel.addEventListener("change", () => store.set("lukaLiveVoice", sel.value));
 })();
@@ -489,6 +492,6 @@ $("chips").addEventListener("click", (e) => { const b = e.target.closest(".chip"
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.6.2 -->
+<!-- ルカ v1.6.3 -->
 </body>
 </html>
