@@ -135,6 +135,8 @@ button:disabled { opacity: .45; }
 .gate input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--red); }
 .gate input { font: inherit; font-size: 1.1rem; padding: 12px; border: 1px solid #4a4a50; border-radius: 4px; background: #2a2a2e; color: var(--ink); }
 .gate button { font: inherit; font-weight: 700; font-size: 1.05rem; border: 0; border-radius: 4px; padding: 12px; background: var(--red); color: #fff; }
+.gate button.linkbtn { background: none; color: var(--muted, #aaa); font-weight: 500; font-size: .9rem; padding: 4px; text-decoration: underline; }
+.gate [hidden] { display: none !important; }
 .note { font-size: .8rem; color: var(--muted); padding: 0 16px 8px; margin: 0; }
 [hidden] { display: none !important; }
 
@@ -258,10 +260,11 @@ body.speaking .core b, body.speaking .callbar .mcore b { animation: talk .32s ea
 
   <section class="gate" id="gate" hidden>
     <b>会長認証</b>
-    <p class="note" style="padding:0">合言葉を入れると、ルカにつながります。</p>
+    <p class="note" style="padding:0">合言葉を入れると、ルカにつながります。一度入れればこの端末が覚えます。</p>
     <input id="pass" type="text" class="masked" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="合言葉（カタカナ・ひらがなも入ります）">
     <label class="note" style="padding:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="pass-show"> 文字を見せる</label>
     <button id="pass-go">はじめる</button>
+    <button type="button" id="pass-forget" class="linkbtn" hidden>合言葉を入れ直す</button>
     <p class="note" id="gate-msg" style="padding:0"></p>
     <p class="note" id="voice-cap" style="padding:0"></p>
   </section>
@@ -599,9 +602,24 @@ function start() {
   }).catch((e) => {
     const m = String(e && e.message || e);
     $("main").hidden = true; $("gate").hidden = false;
-    $("gate-msg").textContent = /PASS:/.test(m) ? (pass ? "合言葉が違います" : "") : m;
-    if (/PASS:/.test(m)) { store.del("lukaPass"); pass = ""; }
+    if (/PASS:/.test(m)) {
+      // 合言葉が本当に違うときだけ忘れて、入れ直してもらう
+      $("gate-msg").textContent = pass ? "合言葉が違います" : "";
+      store.del("lukaPass"); pass = ""; showRetry(false);
+      return;
+    }
+    // つながらなかっただけ（電波・Google の寝起き）：覚えた合言葉はそのまま。入れ直さずに「もう一度つなぐ」
+    $("gate-msg").textContent = "つながりませんでした（" + (/fetch|load failed|network/i.test(m) ? "電波か Google 側の一時的な不調" : m) + "）。合言葉は覚えています";
+    showRetry(!!pass);
+    if (pass && !retried) { retried = true; setTimeout(start, 2500); }
   });
+}
+// 合言葉を覚えているときは、入れる欄の代わりに「もう一度つなぐ」を出す（v1.11.2）
+let retried = false;
+function showRetry(on) {
+  $("pass").hidden = on; $("pass-show").parentNode.hidden = on;
+  $("pass-go").textContent = on ? "もう一度つなぐ" : "はじめる";
+  $("pass-forget").hidden = !on;
 }
 // ホーム画面のアイコンから戻ったとき：iPhone は前の画面をそのまま出すので、読み込み直しが起きず演出も出ない。
 // 1分以上離れていたら、戻ったときにも演出を出す
@@ -612,7 +630,17 @@ document.addEventListener("visibilitychange", () => {
   hiddenAt = 0;
 });
 window.addEventListener("pageshow", (e) => { if (e.persisted && !$("main").hidden) intro(); });
-$("pass-go").addEventListener("click", () => { pass = $("pass").value.trim(); store.set("lukaPass", pass); start(); });
+$("pass-go").addEventListener("click", () => {
+  if (!$("pass").hidden) {
+    const v = $("pass").value.trim();
+    if (!v) { $("gate-msg").textContent = "合言葉を入れてください"; return; }
+    pass = v; store.set("lukaPass", pass);
+  }
+  $("gate-msg").textContent = "つないでいます…"; retried = true; start();
+});
+$("pass-forget").addEventListener("click", () => { store.del("lukaPass"); pass = ""; showRetry(false); $("gate-msg").textContent = ""; $("pass").focus(); });
+// 端末が勝手に消さないように頼む（ホーム画面のアプリでは元から消えにくい）
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { /* */ }
 $("pass").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) $("pass-go").click(); });
 $("pass-show").addEventListener("change", (e) => { $("pass").classList.toggle("masked", !e.target.checked); });
 
@@ -895,6 +923,6 @@ $("chips").addEventListener("click", (e) => {
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.11.1 -->
+<!-- ルカ v1.11.2 -->
 </body>
 </html>
