@@ -26,6 +26,7 @@ header { padding: 14px 16px 8px; display: flex; align-items: center; gap: 10px; 
 .av { width: 40px; height: 40px; border-radius: 50%; background: var(--luka-ink); color: #fff; display: grid; place-items: center; font-family: "Zen Kaku Gothic New", sans-serif; font-weight: 900; font-size: 1.1rem; flex: none; }
 h1 { margin: 0; font-family: "Zen Kaku Gothic New", sans-serif; font-weight: 900; font-size: 1.25rem; line-height: 1.2; }
 .sub { font-size: .75rem; color: var(--muted); }
+.sub.stale { color: #b45309; font-weight: 700; }
 .log { flex: 1; padding: 8px 16px; display: grid; gap: 10px; align-content: start; }
 .msg { max-width: 88%; padding: 10px 12px; border-radius: 14px; white-space: pre-wrap; word-break: break-word; font-size: .95rem; }
 .msg.me { justify-self: end; background: var(--accent); color: var(--accent-ink); border-bottom-right-radius: 4px; }
@@ -291,12 +292,19 @@ function add(kind, text) {
   el.scrollIntoView({ block: "end", behavior: "smooth" });
   return el;
 }
+// 予約データが今日まだ更新されていなければ、上の小さい字を目立たせる
+function stamp(iso, extra) {
+  const el = $("sub"), d = new Date(iso), n = new Date();
+  const stale = iso && new Date(d.getFullYear(), d.getMonth(), d.getDate()) < new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  el.textContent = "予約データ " + fmt(iso) + " 時点" + (stale ? "（今日はまだ更新していません）" : "") + (extra || "");
+  el.classList.toggle("stale", !!stale);
+}
 function fmt(iso) { if (!iso) return ""; const d = new Date(iso); return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
 
 function start() {
   api("hello", { pass }).then((r) => {
     $("gate").hidden = true; $("main").hidden = false;
-    $("sub").textContent = "予約データ " + fmt(r.fetchedAt) + " 時点" + (r.ai ? "" : "（準備中：キー未設定）");
+    stamp(r.fetchedAt, r.ai ? "" : "（準備中：キー未設定）");
     if (!$("log").children.length) { add("luka", "会長、何かお手伝いしましょうか？"); say("会長、何かお手伝いしましょうか？"); }
     $("q").focus();
   }).catch((e) => {
@@ -475,7 +483,7 @@ function send(text) {
     if (r.sec) { const t = document.createElement("span"); t.className = "took"; t.textContent = r.sec + "秒"; el.appendChild(t); }
     chat.push({ role: "user", text }, { role: "model", text: r.text });
     while (chat.length > 6) chat.shift();
-    if (r.fetchedAt) $("sub").textContent = "予約データ " + fmt(r.fetchedAt) + " 時点";
+    if (r.fetchedAt) stamp(r.fetchedAt);
     say(r.text, () => { if (talkMode && speakOn) listen(); });
   }).catch((e) => {
     w.remove(); $("send").disabled = false;
@@ -492,6 +500,6 @@ $("chips").addEventListener("click", (e) => { const b = e.target.closest(".chip"
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.6.3 -->
+<!-- ルカ v1.6.4 -->
 </body>
 </html>
