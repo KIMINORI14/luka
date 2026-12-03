@@ -577,8 +577,8 @@ function mcore() { const m = mkEl("span", "mcore"); m.setAttribute("aria-hidden"
 function cardEl(c) {
   const e = mkEl("div", "card card-" + c.kind);
   // ALERT の帯：本日の報告・台数の見込みで、注意（warn）があるとき
-  const warns = (c.lists || []).filter((l) => l.warn && l.items && l.items.length).map((l) => String(l.h || "").replace(/^[^\p{L}\p{N}]+/u, "").replace(/（.*$/, ""))
-    .concat((c.bars || []).some((b) => b.warn) ? ["店の台数があふれそうな日"] : []);
+  const warns = (c.lists || []).filter((l) => l.warn && l.items && l.items.length).map((l) => { const h = String(l.h || ""); return /あふれ/.test(h) ? "駐車あふれ注意" : /車検|点検/.test(h) ? "車検・点検あり" : /入れ替え/.test(h) ? "入れ替えあり" : h.replace(/^[^\p{L}\p{N}]+/u, "").replace(/（.*$/, ""); })
+    .concat((c.bars || []).some((b) => b.warn) ? ["駐車あふれ注意"] : []);
   if ((c.kind === "brief" || c.kind === "outlook") && warns.length) {
     const a = mkEl("div", "calert"); a.append(mkEl("b", "", "ALERT"), mkEl("span", "", warns.filter((x, i, A) => A.indexOf(x) === i).join("・")));
     e.appendChild(a); e.classList.add("alerting"); e._alert = true;
@@ -1067,6 +1067,6 @@ $("chips").addEventListener("click", (e) => {
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.12.2 -->
+<!-- ルカ v1.12.3 -->
 </body>
 </html>
