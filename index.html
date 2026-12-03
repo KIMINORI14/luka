@@ -203,7 +203,7 @@ body.speaking .core b, body.speaking .callbar .mcore b { animation: talk .32s ea
 .chk { display: flex !important; align-items: center; gap: 8px; }
 .chk input { width: 20px; height: 20px; accent-color: var(--red); }
 .chip.brief-chip { background: linear-gradient(160deg, rgba(215,38,47,.6) 0%, transparent 60%), linear-gradient(0deg, #101012 0%, #2a2a30 100%); }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { :not(#intro):not(#intro *) { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
@@ -553,10 +553,11 @@ const SFX = (function () {
 })();
 document.addEventListener("pointerdown", () => SFX.unlock(), { once: true });
 // 起動の演出（1日の最初だけ。押すと飛ばせる）
+// 起動の演出：開くたびに出す（v1.11.1〜。前は1日1回で「出たり出なかったり」に見えた）。タップで飛ばせる
+let introOn = false;
 function intro() {
-  const k = "lukaIntro", d = new Date().toDateString();
-  if (store.get(k) === d || reduceMotion) return Promise.resolve(false);
-  store.set(k, d);
+  if (introOn) return Promise.resolve(false);
+  introOn = true;
   return new Promise((res) => {
     const o = mkEl("div"); o.id = "intro";
     const core = mkEl("div", "core i-core"); core.append(mkEl("i"), mkEl("i"), mkEl("b", "", "L"));
@@ -567,7 +568,7 @@ function intro() {
     const text = "おかえりなさい、会長";
     let i = 0, done = false;
     setTimeout(function t() { if (done) return; msg.textContent = text.slice(0, ++i); if (i < text.length) setTimeout(t, 75); }, 1050);
-    const end = () => { if (done) return; done = true; o.classList.add("out"); setTimeout(() => { o.remove(); res(true); }, 450); };
+    const end = () => { if (done) return; done = true; o.classList.add("out"); setTimeout(() => { o.remove(); introOn = false; res(true); }, 450); };
     setTimeout(end, 2900);
     o.addEventListener("click", end);
   });
@@ -602,6 +603,15 @@ function start() {
     if (/PASS:/.test(m)) { store.del("lukaPass"); pass = ""; }
   });
 }
+// ホーム画面のアイコンから戻ったとき：iPhone は前の画面をそのまま出すので、読み込み直しが起きず演出も出ない。
+// 1分以上離れていたら、戻ったときにも演出を出す
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (hiddenAt && Date.now() - hiddenAt >= 60000 && !$("main").hidden) intro();
+  hiddenAt = 0;
+});
+window.addEventListener("pageshow", (e) => { if (e.persisted && !$("main").hidden) intro(); });
 $("pass-go").addEventListener("click", () => { pass = $("pass").value.trim(); store.set("lukaPass", pass); start(); });
 $("pass").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) $("pass-go").click(); });
 $("pass-show").addEventListener("change", (e) => { $("pass").classList.toggle("masked", !e.target.checked); });
@@ -885,6 +895,6 @@ $("chips").addEventListener("click", (e) => {
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.11.0 -->
+<!-- ルカ v1.11.1 -->
 </body>
 </html>
