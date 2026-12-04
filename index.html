@@ -260,6 +260,50 @@ body.speaking .core b, body.speaking .callbar .mcore b { animation: talk .32s ea
 @keyframes alertblink { 50% { opacity: .35; } }
 .card.alerting { border-color: rgba(215,38,47,.7); box-shadow: 0 0 0 1px rgba(215,38,47,.35), 0 10px 30px rgba(215,38,47,.18); }
 
+/* ---- v1.13.0 会長の絵（合言葉が通った後に受け取って端末に覚える。無いときは今までどおり） ---- */
+/* 起動：絵の中を会長から光の球へ流し、球を認証スキャン */
+#intro .i-pic, #intro .i-shade { display: none; }
+#intro.pic .i-pic { display: block; position: absolute; top: 0; left: 0; height: 100%; aspect-ratio: 3 / 2; background: var(--art-orb) center / cover no-repeat;
+  transform-origin: 77.5% 28%; filter: brightness(.82) saturate(1.05); animation: ipan 3.4s cubic-bezier(.45,0,.2,1) both; }
+@keyframes ipan { from { transform: translateX(calc(50vw - .38 * 150vh)) scale(1.08); } to { transform: translateX(calc(50vw - .745 * 150vh)) scale(1); } }
+@media (min-aspect-ratio: 3/4) {
+  #intro.pic .i-pic { height: auto; width: 100%; transform-origin: 77.5% 28%; animation: izoom 3.4s ease-out both; }
+  @keyframes izoom { from { transform: scale(1.12); } to { transform: scale(1); } }
+}
+#intro.pic .i-pic::after { content: ""; position: absolute; inset: 0; background: rgba(200,210,255,.5); mix-blend-mode: screen; opacity: 0; animation: bolt 3.4s linear .6s infinite; }
+@keyframes bolt { 0%, 60%, 64%, 67%, 100% { opacity: 0; } 61% { opacity: .35; } 65% { opacity: .2; } }
+#intro.pic .i-shade { display: block; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,.6) 0%, transparent 20%, transparent 46%, rgba(0,0,0,.85) 68%, #000 100%), radial-gradient(80% 60% at 50% 30%, transparent 40%, rgba(60,0,6,.35) 100%); }
+#intro .i-orb { position: absolute; left: 77.5%; top: 28%; width: 27%; aspect-ratio: 1; transform: translate(-50%, -50%); }
+#intro .i-orb .i-ring, #intro .i-orb .i-ticks { inset: -4%; }
+#intro .i-orbit { position: absolute; inset: -32%; transform: rotate(-14deg) scaleY(.3); }
+#intro .i-orbit.o2 { inset: -22%; transform: rotate(22deg) scaleY(.38); }
+#intro .i-orbit::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgba(205,215,255,.28); }
+#intro .i-orbit::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid transparent; border-top-color: #fff; filter: drop-shadow(0 0 6px #cfd8ff); animation: spin 1.5s linear infinite; }
+#intro .i-orbit.o2::after { animation-duration: 2.3s; animation-direction: reverse; }
+#intro .i-flare { position: absolute; inset: 12%; border-radius: 50%; mix-blend-mode: screen;
+  background: radial-gradient(circle, rgba(255,255,255,.95) 0%, rgba(200,210,255,.45) 38%, transparent 70%); animation: orbglow 1.4s ease-in-out infinite; }
+@keyframes orbglow { 50% { transform: scale(1.12); opacity: .75; } }
+#intro.ok .i-flare { animation: flare .9s ease-out both, orbglow 1.4s ease-in-out .9s infinite; }
+@keyframes flare { 0% { transform: scale(1); opacity: 1; } 35% { transform: scale(2.6); opacity: 1; } 100% { transform: scale(1); opacity: .9; } }
+#intro.pic { align-content: end; padding-bottom: calc(9vh + env(safe-area-inset-bottom, 0px)); }
+#intro.pic > :not(.i-pic):not(.i-shade) { position: relative; z-index: 2; }
+#intro.pic .i-brand { position: absolute; top: calc(26px + env(safe-area-inset-top, 0px)); left: 0; right: 0; text-align: center; text-shadow: 0 2px 12px #000; }
+#intro.pic .i-scan { display: none; }
+#intro.pic .i-msg { text-shadow: 0 2px 16px #000; }
+/* 上の画面の背景 */
+.hero-art { display: none; }
+.art-on .hero-art { display: block; position: absolute; inset: 0; pointer-events: none; background: var(--art-orb) 86% 26% / 190% auto no-repeat; opacity: .5;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.35) 30%, #000 70%); mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.35) 30%, #000 70%);
+  animation: herodrift 26s ease-in-out infinite alternate; }
+@keyframes herodrift { to { background-position: 80% 32%; background-size: 200% auto; } }
+.art-on .hero-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 50%, var(--bg) 100%); }
+/* 合言葉の画面・会長の吹き出しに顔 */
+.gate-face { display: none; }
+.art-on .gate-face { display: block; width: 72px; height: 72px; border-radius: 50%; background: var(--art-chair) center / cover; box-shadow: 0 0 0 2px var(--red), 0 0 24px rgba(215,38,47,.55); }
+.art-on .msg.me { position: relative; margin-right: 34px; overflow: visible; }
+.art-on .msg.me::after { content: ""; position: absolute; right: -34px; bottom: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--art-chair) center / cover; box-shadow: 0 0 0 1.5px var(--red); }
+
 /* 考え中の段階 */
 .msg.wait.steps { display: grid; gap: 3px; min-width: 15em; }
 .msg.wait.steps::after { content: none; }
@@ -275,6 +319,7 @@ body.speaking .core b, body.speaking .callbar .mcore b { animation: talk .32s ea
 <div id="bg" aria-hidden="true"></div>
 <div class="app">
   <header class="hero">
+    <div class="hero-art" aria-hidden="true"></div>
     <div class="topbar">
       <span class="brand" aria-hidden="true">TIKITAKA</span>
       <button type="button" class="speak-tg" id="speak-tg" aria-pressed="false" title="答えを声で読み上げる">🔊 読み上げ</button>
@@ -323,6 +368,7 @@ body.speaking .core b, body.speaking .callbar .mcore b { animation: talk .32s ea
   </section>
 
   <section class="gate" id="gate" hidden>
+    <div class="gate-face" aria-hidden="true"></div>
     <b>会長認証</b>
     <p class="note" style="padding:0">合言葉を入れると、ルカにつながります。一度入れればこの端末が覚えます。</p>
     <input id="pass" type="text" class="masked" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="合言葉（カタカナ・ひらがなも入ります）">
@@ -528,6 +574,22 @@ function api(fn, b) {
 }
 const chat = [];
 let lastBrief = null;
+// 会長の絵（v1.13.0）：合言葉が通った後に art で受け取り、端末に覚える。版（artV）が変わったときだけ取り直す
+let ART = null;
+try { ART = JSON.parse(store.get("lukaArt") || "null"); } catch (e) { ART = null; }
+function applyArt() {
+  if (!ART || !ART.orb) return;
+  const st = document.documentElement.style;
+  st.setProperty("--art-orb", 'url("' + ART.orb + '")');
+  if (ART.chairman) st.setProperty("--art-chair", 'url("' + ART.chairman + '")');
+  document.body.classList.add("art-on");
+}
+function ensureArt(v) {
+  if (!v || (ART && ART.v === v)) return Promise.resolve();
+  const get = api("art", { pass }).then((a) => { if (a && a.v && a.orb) { ART = a; store.set("lukaArt", JSON.stringify(a)); applyArt(); } });
+  return Promise.race([get, new Promise((r) => setTimeout(r, 8000))]).catch(() => {});
+}
+applyArt();
 
 function add(kind, text) {
   const el = document.createElement("div");
@@ -683,6 +745,14 @@ function intro() {
     const auth = mkEl("div", "i-auth"), bar = mkEl("div", "i-bar"), fill = mkEl("b"), msg = mkEl("div", "i-msg");
     bar.appendChild(fill);
     o.append(mkEl("div", "i-brand", "TIKITAKA"), scan, auth, bar, msg, mkEl("div", "i-sub", "LUKA · ONLINE"));
+    // 会長の絵があるとき：絵の中を会長から光の球へ流し、球のまわりでスキャン（球がルカの核になる）
+    if (document.body.classList.contains("art-on")) {
+      const pic = mkEl("div", "i-pic"), orb = mkEl("div", "i-orb");
+      orb.append(mkEl("b", "i-flare"), mkEl("i", "i-orbit"), mkEl("i", "i-orbit o2"), mkEl("div", "i-ticks"), mkEl("div", "i-ring"));
+      pic.appendChild(orb);
+      o.prepend(pic, mkEl("div", "i-shade"));
+      o.classList.add("pic");
+    }
     document.body.appendChild(o);
     SFX.play("boot");
     let done = false;
@@ -713,7 +783,7 @@ function start() {
     stamp(r.fetchedAt, r.ai ? "" : "（準備中：キー未設定）");
     lastBrief = r.brief || null;
     if ($("log").children.length) return;
-    intro().then((shown) => {
+    ensureArt(r.artV).then(() => intro()).then((shown) => {
       const hi = (shown ? greet() + "、会長。" : "会長、") + (r.brief ? "本日の報告です。何かお手伝いしましょうか？" : "何かお手伝いしましょうか？");
       const el = add("luka", "");
       typeInto(el, hi, () => { if (r.brief) addCard(r.brief).scrollIntoView({ block: "end", behavior: "smooth" }); });
@@ -1067,6 +1137,6 @@ $("chips").addEventListener("click", (e) => {
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.12.3 -->
+<!-- ルカ v1.13.0 -->
 </body>
 </html>
