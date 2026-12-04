@@ -263,9 +263,9 @@ body.speaking .core b, body.speaking .callbar .mcore b { animation: talk .32s ea
 /* ---- v1.13.0 会長の絵（合言葉が通った後に受け取って端末に覚える。無いときは今までどおり） ---- */
 /* 起動：絵の中を会長から光の球へ流し、球を認証スキャン */
 #intro .i-pic, #intro .i-shade { display: none; }
-#intro.pic .i-pic { display: block; position: absolute; top: 0; left: 0; height: 100%; aspect-ratio: 3 / 2; background: var(--art-orb) center / cover no-repeat;
+#intro.pic .i-pic { display: block; position: absolute; top: 0; left: 0; height: 76%; aspect-ratio: 3 / 2; background: var(--art-orb) center / cover no-repeat;
   transform-origin: 77.5% 28%; filter: brightness(.82) saturate(1.05); animation: ipan 3.4s cubic-bezier(.45,0,.2,1) both; }
-@keyframes ipan { from { transform: translateX(calc(50vw - .38 * 150vh)) scale(1.08); } to { transform: translateX(calc(50vw - .745 * 150vh)) scale(1); } }
+@keyframes ipan { from { transform: translateX(calc(50vw - .40 * 114vh)) scale(1.06); } to { transform: translateX(calc(50vw - .76 * 114vh)) scale(1); } }
 @media (min-aspect-ratio: 3/4) {
   #intro.pic .i-pic { height: auto; width: 100%; transform-origin: 77.5% 28%; animation: izoom 3.4s ease-out both; }
   @keyframes izoom { from { transform: scale(1.12); } to { transform: scale(1); } }
@@ -273,8 +273,8 @@ body.speaking .core b, body.speaking .callbar .mcore b { animation: talk .32s ea
 #intro.pic .i-pic::after { content: ""; position: absolute; inset: 0; background: rgba(200,210,255,.5); mix-blend-mode: screen; opacity: 0; animation: bolt 3.4s linear .6s infinite; }
 @keyframes bolt { 0%, 60%, 64%, 67%, 100% { opacity: 0; } 61% { opacity: .35; } 65% { opacity: .2; } }
 #intro.pic .i-shade { display: block; position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(0,0,0,.6) 0%, transparent 20%, transparent 46%, rgba(0,0,0,.85) 68%, #000 100%), radial-gradient(80% 60% at 50% 30%, transparent 40%, rgba(60,0,6,.35) 100%); }
-#intro .i-orb { position: absolute; left: 77.5%; top: 28%; width: 27%; aspect-ratio: 1; transform: translate(-50%, -50%); }
+  background: linear-gradient(180deg, rgba(0,0,0,.65) 0%, transparent 18%, transparent 48%, rgba(0,0,0,.9) 70%, #000 78%), radial-gradient(80% 60% at 50% 30%, transparent 40%, rgba(60,0,6,.35) 100%); }
+#intro .i-orb { position: absolute; left: 77.5%; top: 28.5%; width: 23%; aspect-ratio: 1; transform: translate(-50%, -50%); }
 #intro .i-orb .i-ring, #intro .i-orb .i-ticks { inset: -4%; }
 #intro .i-orbit { position: absolute; inset: -32%; transform: rotate(-14deg) scaleY(.3); }
 #intro .i-orbit.o2 { inset: -22%; transform: rotate(22deg) scaleY(.38); }
@@ -288,12 +288,12 @@ body.speaking .core b, body.speaking .callbar .mcore b { animation: talk .32s ea
 @keyframes flare { 0% { transform: scale(1); opacity: 1; } 35% { transform: scale(2.6); opacity: 1; } 100% { transform: scale(1); opacity: .9; } }
 #intro.pic { align-content: end; padding-bottom: calc(9vh + env(safe-area-inset-bottom, 0px)); }
 #intro.pic > :not(.i-pic):not(.i-shade) { position: relative; z-index: 2; }
-#intro.pic .i-brand { position: absolute; top: calc(26px + env(safe-area-inset-top, 0px)); left: 0; right: 0; text-align: center; text-shadow: 0 2px 12px #000; }
+#intro.pic > .i-brand { position: absolute; top: calc(26px + env(safe-area-inset-top, 0px)); left: 0; right: 0; text-align: center; text-shadow: 0 2px 12px #000; }
 #intro.pic .i-scan { display: none; }
 #intro.pic .i-msg { text-shadow: 0 2px 16px #000; }
 /* 上の画面の背景 */
 .hero-art { display: none; }
-.art-on .hero-art { display: block; position: absolute; inset: 0; pointer-events: none; background: var(--art-orb) 86% 26% / 190% auto no-repeat; opacity: .5;
+.art-on .hero-art { display: block; position: absolute; inset: 0; pointer-events: none; background: var(--art-orb) 86% 26% / 190% auto no-repeat; opacity: .62;
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.35) 30%, #000 70%); mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.35) 30%, #000 70%);
   animation: herodrift 26s ease-in-out infinite alternate; }
 @keyframes herodrift { to { background-position: 80% 32%; background-size: 200% auto; } }
@@ -1137,6 +1137,6 @@ $("chips").addEventListener("click", (e) => {
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.13.0 -->
+<!-- ルカ v1.13.1 -->
 </body>
 </html>
