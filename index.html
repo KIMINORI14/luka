@@ -251,6 +251,30 @@ body.speaking .core b, body.speaking .callbar .mcore b { animation: talk .32s ea
 .clist li { animation: slidein .35s ease-out both; }
 @keyframes slidein { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
 
+/* この1週間の貸出・返却（本日の報告） */
+.cweek { display: grid; gap: 0; }
+.cweek > .ch { font-size: .8rem; font-weight: 700; color: #d9d9dd; margin-bottom: 4px; }
+.cweek > .ch small { color: var(--muted); font-weight: 500; }
+.cwd { border-top: 1px solid var(--line); padding: 6px 0 5px; animation: slidein .35s ease-out both; }
+.cwd.today { background: rgba(215,38,47,.12); border: 1px solid rgba(215,38,47,.45); border-radius: 6px; padding: 6px 8px; margin: 0 -4px 2px; }
+.cwd.today + .cwd { border-top: 0; }
+.cwd-h { display: flex; align-items: center; gap: 7px; font-size: .88rem; }
+.cwd-h b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cwd-h em { font-style: normal; font-size: .68rem; font-weight: 700; color: #fff; background: var(--red); border-radius: 3px; padding: 0 5px; letter-spacing: .05em; }
+.cwd-h .cn { margin-left: auto; font-size: .78rem; color: var(--muted); white-space: nowrap; }
+.cwd-h .cn i { font-style: normal; font-weight: 700; margin-left: 8px; }
+.cwd-h .cn i.in { color: #6ea8ff; } .cwd-h .cn i.out { color: #ff8a8f; }
+.cwd.quiet .cwd-h b { color: var(--muted); font-weight: 500; }
+.cwd.off .cwd-h b { color: var(--warn); }
+.cwd ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; }
+.cwd li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 6px; font-size: .84rem; line-height: 1.35; }
+.cwd li .tm { min-width: 2.8em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cwd li .k { font-size: .7rem; font-weight: 700; color: #fff; border-radius: 3px; padding: 0 5px; white-space: nowrap; }
+.cwd li.in .k { background: #2f6fd1; } .cwd li.out .k { background: var(--red); }
+.cwd li b { white-space: nowrap; }
+.cwd li small { color: var(--muted); font-size: .76rem; }
+.cwd li .tg { font-size: .72rem; color: var(--warn); background: var(--warn-soft); border-radius: 3px; padding: 0 4px; }
+
 /* ALERT の帯 */
 .calert { margin: -12px -13px 0; padding: 6px 13px; display: flex; align-items: center; gap: 8px; font-size: .8rem; font-weight: 700; color: #fff;
   background: repeating-linear-gradient(135deg, var(--red) 0 12px, var(--red-deep) 12px 24px); background-size: 34px 34px; animation: stripes 1.2s linear infinite; }
@@ -666,6 +690,34 @@ function cardEl(c) {
       r.append(mkEl("span", "cl", b.label), tr, mkEl("span", "cv", b.text)); g.appendChild(r);
     });
     e.appendChild(g);
+  }
+  // この1週間の貸出・返却（本日の報告。v1.14.0）
+  if (c.week && c.week.days) {
+    const w = mkEl("div", "cweek"), hd2 = mkEl("div", "ch", c.week.h);
+    if (c.week.sum) hd2.appendChild(mkEl("small", "", "　" + c.week.sum));
+    w.appendChild(hd2);
+    c.week.days.forEach((d, k) => {
+      const dv = mkEl("div", "cwd" + (d.label === "今日" ? " today" : "") + (d.ev.length ? "" : " quiet") + (d.off ? " off" : ""));
+      dv.style.animationDelay = (0.2 + k * 0.07).toFixed(2) + "s";
+      const h = mkEl("div", "cwd-h"); h.appendChild(mkEl("b", "", d.d + (d.off ? "　休" : "")));
+      if (d.label) h.appendChild(mkEl("em", "", d.label));
+      const cnt = mkEl("span", "cn");
+      if (d.ev.length) cnt.append(mkEl("i", "in", "返却 " + d.ins), mkEl("i", "out", "貸出 " + d.outs)); else cnt.textContent = "返却・貸出なし";
+      h.appendChild(cnt); dv.appendChild(h);
+      if (d.ev.length) {
+        const u = mkEl("ul");
+        d.ev.forEach((e) => {
+          const li = mkEl("li", e.k);
+          li.append(mkEl("span", "tm", e.t || "時刻？"), mkEl("span", "k", e.k === "in" ? "返却" : "貸出"), mkEl("b", "", e.car), mkEl("small", "", e.model), mkEl("span", "who", e.who));
+          if (e.tag) li.appendChild(mkEl("span", "tg", e.tag));
+          if (e.sw) li.appendChild(mkEl("span", "tg sw", "🔁入替"));
+          u.appendChild(li);
+        });
+        dv.appendChild(u);
+      }
+      w.appendChild(dv);
+    });
+    e.appendChild(w);
   }
   (c.lists || []).forEach((l) => {
     const s = mkEl("div", "clist" + (l.warn ? " warn" : ""));
@@ -1137,6 +1189,6 @@ $("chips").addEventListener("click", (e) => {
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.13.2 -->
+<!-- ルカ v1.14.0 -->
 </body>
 </html>
