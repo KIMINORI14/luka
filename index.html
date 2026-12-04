@@ -287,8 +287,8 @@ body.speaking .core b, body.speaking .callbar .mcore b { animation: talk .32s ea
 #intro.ok .i-flare { animation: flare .9s ease-out both, orbglow 1.4s ease-in-out .9s infinite; }
 @keyframes flare { 0% { transform: scale(1); opacity: 1; } 35% { transform: scale(2.6); opacity: 1; } 100% { transform: scale(1); opacity: .9; } }
 #intro.pic { align-content: end; padding-bottom: calc(9vh + env(safe-area-inset-bottom, 0px)); }
-#intro.pic > :not(.i-pic):not(.i-shade) { position: relative; z-index: 2; }
-#intro.pic > .i-brand { position: absolute; top: calc(26px + env(safe-area-inset-top, 0px)); left: 0; right: 0; text-align: center; text-shadow: 0 2px 12px #000; }
+#intro.pic > :not(.i-pic):not(.i-shade):not(.i-brand) { position: relative; z-index: 2; }
+#intro.pic > .i-brand { z-index: 2; position: absolute; top: calc(26px + env(safe-area-inset-top, 0px)); left: 0; right: 0; text-align: center; text-shadow: 0 2px 12px #000; }
 #intro.pic .i-scan { display: none; }
 #intro.pic .i-msg { text-shadow: 0 2px 16px #000; }
 /* 上の画面の背景 */
@@ -1137,6 +1137,6 @@ $("chips").addEventListener("click", (e) => {
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.13.1 -->
+<!-- ルカ v1.13.2 -->
 </body>
 </html>
