@@ -358,8 +358,10 @@ body.speaking .msg.luka.cur::before { animation: lorbtalk .32s ease-in-out infin
 .csay p { margin: 0; min-width: 0; }
 #intro .i-sec, #intro .i-by { display: none; }
 #intro.pic.has-sec .i-sec { display: block; position: absolute; inset: 0 0 22% 0; background: var(--art-sec) 62% 22% / cover no-repeat; opacity: 0; transform: translateX(10%) scale(1.04);
-  -webkit-mask: linear-gradient(180deg, #000 60%, transparent 100%); mask: linear-gradient(180deg, #000 60%, transparent 100%); transition: opacity .55s ease, transform .9s cubic-bezier(.2,.7,.2,1); filter: brightness(.9); }
-#intro.pic.has-sec.sec .i-sec { opacity: 1; transform: none; }
+  -webkit-mask: linear-gradient(180deg, #000 60%, transparent 100%); mask: linear-gradient(180deg, #000 60%, transparent 100%); filter: brightness(.9); }
+/* transition だと出始めが 0.7 秒ほど遅れたので animation で出す（v1.16.1） */
+#intro.pic.has-sec.sec .i-sec { animation: secin .6s cubic-bezier(.2,.7,.2,1) forwards; }
+@keyframes secin { from { opacity: 0; transform: translateX(10%) scale(1.04); } to { opacity: 1; transform: none; } }
 #intro.pic.has-sec .i-by { display: block; font-family: "Bebas Neue", "Zen Kaku Gothic New", sans-serif; letter-spacing: .24em; font-size: .8rem; color: #c9a96a; opacity: 0; transition: opacity .4s; margin-bottom: -14px; }
 #intro.pic.has-sec.sec .i-by { opacity: 1; }
 .art-on .msg.me { position: relative; margin-right: 34px; overflow: visible; }
@@ -644,7 +646,11 @@ function applyArt() {
   st.setProperty("--art-orb", 'url("' + ART.orb + '")');
   if (ART.chairman) st.setProperty("--art-chair", 'url("' + ART.chairman + '")');
   // ティキタカの秘書（v1.16.0）：受付・本日の報告・起動のあいさつに出る。ルカは球のまま
-  if (ART.secretary) st.setProperty("--art-sec", 'url("' + ART.secretary + '")');
+  if (ART.secretary) {
+    st.setProperty("--art-sec", 'url("' + ART.secretary + '")');
+    // 起動の演出で遅れて出ないよう、先に絵を読み込んでおく
+    try { const im = new Image(); im.src = ART.secretary; if (im.decode) im.decode().catch(() => {}); } catch (e) { /* 読めなくても動く */ }
+  }
   if (ART.secretary_face) { st.setProperty("--art-sec-face", 'url("' + ART.secretary_face + '")'); document.body.classList.add("sec-on"); }
   document.body.classList.add("art-on");
 }
@@ -876,7 +882,7 @@ function intro() {
     const later = (ms, f) => setTimeout(() => { if (!done) f(); }, ms);
     later(550, () => { auth.textContent = "CHAIRMAN AUTH · 会長認証中"; fill.style.width = "100%"; SFX.play("scan"); });
     later(1900, () => { o.classList.add("ok"); auth.textContent = "AUTHORIZED · 認証完了"; SFX.play("auth"); });
-    later(2200, () => o.classList.add("sec"));
+    later(2050, () => o.classList.add("sec"));
     const text = greet() + "、会長";
     later(2350, () => { let i = 0; (function t() { if (done) return; msg.textContent = text.slice(0, ++i); if (i < text.length) setTimeout(t, 70); })(); });
     const end = () => { if (done) return; done = true; o.classList.add("out"); setTimeout(() => { o.remove(); introOn = false; res(true); }, 450); };
@@ -1262,6 +1268,6 @@ $("chips").addEventListener("click", (e) => {
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.16.0 -->
+<!-- ルカ v1.16.1 -->
 </body>
 </html>
