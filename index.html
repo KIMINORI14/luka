@@ -343,7 +343,7 @@ body.speaking .core b, body.speaking .callbar .mcore b { animation: talk .32s ea
 body.speaking .msg.luka.cur::before { animation: lorbtalk .32s ease-in-out infinite alternate; }
 @keyframes lorb { 50% { box-shadow: 0 0 0 1.5px rgba(255,80,88,1), 0 0 18px rgba(205,195,255,.9); filter: brightness(1.2); } }
 @keyframes lorbtalk { to { box-shadow: 0 0 0 2px rgba(255,90,97,1), 0 0 24px rgba(215,38,47,.8); filter: brightness(1.45); } }
-/* ティキタカの秘書（v1.16.0・本人「ティキタカで働いている女性」）。ルカは球のまま。絵は合言葉の後に art で受け取ったときだけ出る */
+/* ティキタカの秘書 ハツキ（v1.16.0・名前は v1.16.2 で本人が決めた）。ルカは球のまま。絵は合言葉の後に art で受け取ったときだけ出る */
 .gate-sec { display: none; }
 .sec-on .gate-sec { display: flex; align-items: center; gap: 14px; }
 .sec-on .gate-face { background-image: var(--art-sec-face); flex: none; }
@@ -431,7 +431,7 @@ body.speaking .msg.luka.cur::before { animation: lorbtalk .32s ease-in-out infin
   </section>
 
   <section class="gate" id="gate" hidden>
-    <div class="gate-sec"><div class="gate-face" aria-hidden="true"></div><p class="gate-hi"><small>ティキタカ 秘書</small>お待ちしておりました、会長。<br>認証をお願いいたします。</p></div>
+    <div class="gate-sec"><div class="gate-face" aria-hidden="true"></div><p class="gate-hi"><small>ティキタカ 秘書 ハツキ</small>お待ちしておりました、会長。<br>認証をお願いいたします。</p></div>
     <b>会長認証</b>
     <p class="note" style="padding:0">合言葉を入れると、ルカにつながります。一度入れればこの端末が覚えます（カタカナ・ひらがなも入ります）。</p>
     <input id="pass" type="text" class="masked" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="合言葉">
@@ -735,7 +735,7 @@ function cardEl(c) {
   if (c.kind === "brief") {
     // ティキタカの秘書が持ってくる報告（v1.16.0）。数字はルカ、届けるのは秘書
     const k = mkEl("div", "csec"), t = mkEl("div");
-    t.append(mkEl("div", "ckick", "TODAY'S BRIEFING"), mkEl("small", "", "ティキタカ 秘書室より"));
+    t.append(mkEl("div", "ckick", "TODAY'S BRIEFING"), mkEl("small", "", "ティキタカ 秘書 ハツキより"));
     k.append(mkEl("span", "face"), t); e.appendChild(k);
   }
   const hd = mkEl("div", "chead"), tl = mkEl("div");
@@ -744,7 +744,7 @@ function cardEl(c) {
   hd.appendChild(tl);
   if (c.big) { const b = mkEl("div", "cbig", c.big); if (c.bigSub) b.appendChild(mkEl("small", "", c.bigSub)); hd.appendChild(b); }
   e.appendChild(hd);
-  if (c.kind === "brief") { const say = secSay(c); if (say) { const b = mkEl("div", "csay"), p = mkEl("p"); p.append(mkEl("small", "", "秘書"), document.createTextNode(say)); b.append(mkEl("span", "face"), p); e.appendChild(b); } }
+  if (c.kind === "brief") { const say = secSay(c); if (say) { const b = mkEl("div", "csay"), p = mkEl("p"); p.append(mkEl("small", "", "ハツキ"), document.createTextNode(say)); b.append(mkEl("span", "face"), p); e.appendChild(b); } }
   if (c.stats && c.stats.length) {
     const g = mkEl("div", "cstats");
     c.stats.forEach((x) => { const t = mkEl("div", "cstat" + (x[2] ? " warn" : "")); t.append(mkEl("span", "", x[0]), mkEl("b", "", x[1])); g.appendChild(t); });
@@ -865,7 +865,7 @@ function intro() {
     scan.append(mkEl("div", "i-ticks"), mkEl("div", "i-ring"), core);
     const auth = mkEl("div", "i-auth"), bar = mkEl("div", "i-bar"), fill = mkEl("b"), msg = mkEl("div", "i-msg");
     bar.appendChild(fill);
-    o.append(mkEl("div", "i-brand", "TIKITAKA"), scan, auth, bar, mkEl("div", "i-by", "TIKITAKA 秘書"), msg, mkEl("div", "i-sub", "LUKA · ONLINE"));
+    o.append(mkEl("div", "i-brand", "TIKITAKA"), scan, auth, bar, mkEl("div", "i-by", "TIKITAKA 秘書 · ハツキ"), msg, mkEl("div", "i-sub", "LUKA · ONLINE"));
     // 会長の絵があるとき：絵の中を会長から光の球へ流し、球のまわりでスキャン（球がルカの核になる）
     if (document.body.classList.contains("art-on")) {
       const pic = mkEl("div", "i-pic"), orb = mkEl("div", "i-orb");
@@ -1268,6 +1268,6 @@ $("chips").addEventListener("click", (e) => {
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.16.1 -->
+<!-- ルカ v1.16.2 -->
 </body>
 </html>
