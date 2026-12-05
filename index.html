@@ -328,6 +328,20 @@ body.speaking .core b, body.speaking .callbar .mcore b { animation: talk .32s ea
 /* 合言葉の画面・会長の吹き出しに顔 */
 .gate-face { display: none; }
 .art-on .gate-face { display: block; width: 72px; height: 72px; border-radius: 50%; background: var(--art-chair) center / cover; box-shadow: 0 0 0 2px var(--red), 0 0 24px rgba(215,38,47,.55); }
+/* ルカの吹き出しに会長の球（v1.15.0・本人「球も入れて」）。起動の演出のあとも世界観が続くように
+   絵（art）があれば会長の手の上の球を丸く切り抜いて使う。無いときは光る球を描く。
+   いちばん新しい吹き出しだけゆっくり光り、考え中・文字が出ている間は速く、声で読み上げ中は話すように明滅する */
+.msg.luka { position: relative; margin-left: 40px; max-width: calc(100% - 40px); overflow: visible; }
+.msg.luka::before { content: ""; position: absolute; left: -40px; top: 2px; width: 30px; height: 30px; border-radius: 50%; --ow: calc(30px / .23 * .55);  /* 球のまわりの光の筋まで入る大きさ（1.0 だと白い丸だけになる） */
+  background: radial-gradient(circle at 40% 34%, #fff 0, #f1ecff 20%, #b7abff 40%, #5a4ea6 62%, #191428 82%);
+  box-shadow: 0 0 0 1.5px rgba(215,38,47,.85), 0 0 10px rgba(190,180,255,.45); }
+.art-on .msg.luka::before { background: var(--art-orb) no-repeat; background-size: var(--ow) auto;
+  background-position: calc(15px - .775 * var(--ow)) calc(15px - .19 * var(--ow)); }
+.msg.luka.cur::before { animation: lorb 3.2s ease-in-out infinite; }
+.msg.luka.wait::before, .msg.luka.typing::before { animation: lorb .8s ease-in-out infinite; }
+body.speaking .msg.luka.cur::before { animation: lorbtalk .32s ease-in-out infinite alternate; }
+@keyframes lorb { 50% { box-shadow: 0 0 0 1.5px rgba(255,80,88,1), 0 0 18px rgba(205,195,255,.9); filter: brightness(1.2); } }
+@keyframes lorbtalk { to { box-shadow: 0 0 0 2px rgba(255,90,97,1), 0 0 24px rgba(215,38,47,.8); filter: brightness(1.45); } }
 .art-on .msg.me { position: relative; margin-right: 34px; overflow: visible; }
 .art-on .msg.me::after { content: ""; position: absolute; right: -34px; bottom: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--art-chair) center / cover; box-shadow: 0 0 0 1.5px var(--red); }
 
@@ -621,7 +635,11 @@ applyArt();
 function add(kind, text) {
   const el = document.createElement("div");
   el.className = "msg " + kind;
-  if (kind === "luka") { const w = document.createElement("span"); w.className = "who"; w.textContent = "ルカ"; el.appendChild(w); }
+  if (kind === "luka") {
+    const w = document.createElement("span"); w.className = "who"; w.textContent = "ルカ"; el.appendChild(w);
+    // いちばん新しいルカの吹き出しの球だけ光らせる（v1.15.0）
+    document.querySelectorAll(".msg.luka.cur").forEach((m) => m.classList.remove("cur")); el.classList.add("cur");
+  }
   el.appendChild(document.createTextNode(text));
   $("log").appendChild(el);
   el.scrollIntoView({ block: "end", behavior: "smooth" });
@@ -1199,6 +1217,6 @@ $("chips").addEventListener("click", (e) => {
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.14.2 -->
+<!-- ルカ v1.15.0 -->
 </body>
 </html>
