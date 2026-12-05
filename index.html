@@ -55,11 +55,14 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Noto S
 .id { min-width: 0; display: grid; gap: 3px; }
 .kicker { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-family: "Bebas Neue", "Zen Kaku Gothic New", sans-serif; font-size: .9rem; letter-spacing: .14em; color: #d9d9dd; }
 .kicker .bar { width: 4px; height: 14px; background: var(--red); border-radius: 1px; }
-.kicker .en { font-size: .78rem; letter-spacing: .2em; color: var(--muted); }
+.kicker .en { font-size: .78rem; letter-spacing: .2em; color: #c9c9ce; }
+/* 上の画面の文字：後ろの球の光で薄れないよう、黒いふちを付ける（v1.14.2） */
+.hero .kicker, .hero h1, .hero .meta, .hero .sub { text-shadow: 0 1px 2px rgba(0,0,0,.95), 0 0 10px rgba(0,0,0,.85); }
 h1 { margin: 0; font-family: "Zen Kaku Gothic New", sans-serif; font-weight: 900; font-size: 2.6rem; line-height: 1.05; letter-spacing: .06em; text-shadow: 0 4px 24px rgba(0,0,0,.7); display: flex; align-items: baseline; gap: 10px; }
 h1 .en { font-family: "Bebas Neue", sans-serif; font-weight: 400; font-size: 1.1rem; letter-spacing: .3em; color: var(--red); }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: .8rem; color: var(--muted); }
 .meta .online { color: #46d369; font-weight: 700; letter-spacing: .06em; }
+.meta .online.wait { color: var(--muted); } .meta .online.off { color: #ff8a80; }
 .meta .rate { border: 1px solid #6d6d72; border-radius: 3px; padding: 0 5px; font-size: .72rem; color: #d0d0d4; }
 .sub { position: relative; z-index: 1; margin-top: 10px; font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .sub.stale { color: var(--warn); font-weight: 700; }
@@ -103,9 +106,9 @@ button:disabled { opacity: .45; }
 .speak-tg[aria-pressed="true"] { background: #fff; color: #111; border-color: #fff; }
 
 /* 声で話す：再生ボタンのように */
-.callbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 2; background: linear-gradient(180deg, var(--bg) 70%, transparent); padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
-.call { font: inherit; font-weight: 700; font-size: 1.05rem; border: 0; border-radius: 4px; padding: 11px 22px; background: #fff; color: #111; cursor: pointer; }
-.call.on { background: var(--red); color: #fff; }
+.callbar { position: sticky; top: 0; z-index: 2; background: rgba(15,15,16,.94); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(215,38,47,.28); box-shadow: 0 8px 18px rgba(0,0,0,.55); padding: calc(8px + env(safe-area-inset-top, 0px)) 16px 8px; display: flex; align-items: center; gap: 12px; }
+.call { font: inherit; font-weight: 700; font-size: 1rem; letter-spacing: .04em; border: 1px solid var(--red); border-radius: 4px; padding: 9px 20px; background: linear-gradient(180deg, rgba(215,38,47,.22), rgba(143,13,20,.18)); color: #fff; cursor: pointer; box-shadow: 0 0 14px rgba(215,38,47,.35), inset 0 0 10px rgba(215,38,47,.15); }
+.call.on { background: var(--red); color: #fff; box-shadow: 0 0 20px rgba(215,38,47,.6); }
 .callst { font-size: .85rem; color: var(--muted); }
 
 /* 設定の画面 */
@@ -355,7 +358,7 @@ body.speaking .core b, body.speaking .callbar .mcore b { animation: talk .32s ea
       <div class="id">
         <div class="kicker"><span class="bar"></span>会長専用<span class="en">CHAIRMAN ONLY</span></div>
         <h1>ルカ<span class="en">LUKA</span></h1>
-        <div class="meta"><span class="online">● ONLINE</span><span class="rate">AI</span><span>業務レンタカー大正店</span></div>
+        <div class="meta"><span class="online" id="online">● STANDBY</span><span class="rate">AI</span><span>業務レンタカー大正店</span></div>
       </div>
     </div>
     <div class="sub" id="sub">業務レンタカー大正店の質問係</div>
@@ -394,8 +397,8 @@ body.speaking .core b, body.speaking .callbar .mcore b { animation: talk .32s ea
   <section class="gate" id="gate" hidden>
     <div class="gate-face" aria-hidden="true"></div>
     <b>会長認証</b>
-    <p class="note" style="padding:0">合言葉を入れると、ルカにつながります。一度入れればこの端末が覚えます。</p>
-    <input id="pass" type="text" class="masked" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="合言葉（カタカナ・ひらがなも入ります）">
+    <p class="note" style="padding:0">合言葉を入れると、ルカにつながります。一度入れればこの端末が覚えます（カタカナ・ひらがなも入ります）。</p>
+    <input id="pass" type="text" class="masked" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="合言葉">
     <label class="note" style="padding:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="pass-show"> 文字を見せる</label>
     <button id="pass-go">はじめる</button>
     <button type="button" id="pass-forget" class="linkbtn" hidden>合言葉を入れ直す</button>
@@ -831,7 +834,7 @@ function fmt(iso) { if (!iso) return ""; const d = new Date(iso); return (d.getM
 
 function start() {
   api("hello", { pass }).then((r) => {
-    $("gate").hidden = true; $("main").hidden = false;
+    $("gate").hidden = true; $("main").hidden = false; setLine("on");
     stamp(r.fetchedAt, r.ai ? "" : "（準備中：キー未設定）");
     lastBrief = r.brief || null;
     if ($("log").children.length) return;
@@ -843,7 +846,7 @@ function start() {
     });
   }).catch((e) => {
     const m = String(e && e.message || e);
-    $("main").hidden = true; $("gate").hidden = false;
+    $("main").hidden = true; $("gate").hidden = false; setLine(/PASS:/.test(m) ? "wait" : "off");
     if (/PASS:/.test(m)) {
       // 合言葉が本当に違うときだけ忘れて、入れ直してもらう
       $("gate-msg").textContent = pass ? "合言葉が違います" : "";
@@ -856,6 +859,13 @@ function start() {
     if (pass && !retried) { retried = true; setTimeout(start, 2500); }
   });
 }
+// 上の「● ONLINE」：つながったときだけ ONLINE。合言葉を入れる前は STANDBY、つながらなかったら OFFLINE（v1.14.2）
+function setLine(st) {
+  const el = $("online"); if (!el) return;
+  el.textContent = st === "on" ? "● ONLINE" : st === "off" ? "● OFFLINE" : "● STANDBY";
+  el.classList.toggle("wait", st === "wait"); el.classList.toggle("off", st === "off");
+}
+setLine("wait");
 // 合言葉を覚えているときは、入れる欄の代わりに「もう一度つなぐ」を出す（v1.11.2）
 let retried = false;
 function showRetry(on) {
@@ -1189,6 +1199,6 @@ $("chips").addEventListener("click", (e) => {
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.14.1 -->
+<!-- ルカ v1.14.2 -->
 </body>
 </html>
