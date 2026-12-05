@@ -379,6 +379,7 @@ body.speaking .msg.luka.cur::before { animation: lorbtalk .32s ease-in-out infin
 
 /* ---- v1.17.0 管制室・次の動き・ハツキの通知・会長命令・極秘の報告 */
 .topstick { position: sticky; top: 0; z-index: 3; }
+.card, .msg { scroll-margin-top: 120px; }   /* 上の帯（ルカと話す・次の動き）の下に隠れないように */
 .topstick .callbar { position: relative; }
 .nextbar { display: flex; align-items: center; gap: 10px; width: 100%; font: inherit; color: var(--ink); text-align: left; cursor: pointer; border: 0; border-bottom: 1px solid rgba(215,38,47,.28); background: rgba(10,10,11,.94); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); padding: 7px 16px; box-shadow: 0 8px 18px rgba(0,0,0,.45); }
 #callbar[hidden] + .nextbar { padding-top: calc(7px + env(safe-area-inset-top, 0px)); }
@@ -1636,6 +1637,6 @@ $("chips").addEventListener("click", (e) => {
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.17.0 -->
+<!-- ルカ v1.17.1 -->
 </body>
 </html>
