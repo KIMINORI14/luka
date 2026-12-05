@@ -314,7 +314,8 @@ body.speaking .core b, body.speaking .callbar .mcore b { animation: talk .32s ea
 #intro.ok .i-flare { animation: flare .9s ease-out both, orbglow 1.4s ease-in-out .9s infinite; }
 @keyframes flare { 0% { transform: scale(1); opacity: 1; } 35% { transform: scale(2.6); opacity: 1; } 100% { transform: scale(1); opacity: .9; } }
 #intro.pic { align-content: end; padding-bottom: calc(9vh + env(safe-area-inset-bottom, 0px)); }
-#intro.pic > :not(.i-pic):not(.i-shade):not(.i-brand) { position: relative; z-index: 2; }
+#intro.pic > :not(.i-pic):not(.i-shade):not(.i-brand):not(.i-sec) { position: relative; z-index: 2; }
+#intro.pic .i-sec { z-index: 1; }
 #intro.pic > .i-brand { z-index: 2; position: absolute; top: calc(26px + env(safe-area-inset-top, 0px)); left: 0; right: 0; text-align: center; text-shadow: 0 2px 12px #000; }
 #intro.pic .i-scan { display: none; }
 #intro.pic .i-msg { text-shadow: 0 2px 16px #000; }
@@ -342,6 +343,25 @@ body.speaking .core b, body.speaking .callbar .mcore b { animation: talk .32s ea
 body.speaking .msg.luka.cur::before { animation: lorbtalk .32s ease-in-out infinite alternate; }
 @keyframes lorb { 50% { box-shadow: 0 0 0 1.5px rgba(255,80,88,1), 0 0 18px rgba(205,195,255,.9); filter: brightness(1.2); } }
 @keyframes lorbtalk { to { box-shadow: 0 0 0 2px rgba(255,90,97,1), 0 0 24px rgba(215,38,47,.8); filter: brightness(1.45); } }
+/* ティキタカの秘書（v1.16.0・本人「ティキタカで働いている女性」）。ルカは球のまま。絵は合言葉の後に art で受け取ったときだけ出る */
+.gate-sec { display: none; }
+.sec-on .gate-sec { display: flex; align-items: center; gap: 14px; }
+.sec-on .gate-face { background-image: var(--art-sec-face); flex: none; }
+.gate-hi { margin: 0; font-size: .95rem; line-height: 1.6; color: #e8e8ea; }
+.gate-hi small, .csec small, .csay small { display: block; font-family: "Bebas Neue", "Zen Kaku Gothic New", sans-serif; font-size: .72rem; letter-spacing: .18em; color: #c9a96a; }
+.csec { display: flex; align-items: center; gap: 10px; }
+.csec .face, .csay .face { display: none; flex: none; border-radius: 50%; background: var(--art-sec-face) center / cover; box-shadow: 0 0 0 1.5px #c9a96a; }
+.sec-on .csec .face { display: block; width: 34px; height: 34px; }
+.csec small { color: var(--muted); letter-spacing: .1em; font-family: "Zen Kaku Gothic New", sans-serif; font-size: .75rem; margin-top: 2px; }
+.csay { display: flex; gap: 10px; align-items: flex-start; background: rgba(201,169,106,.09); border-left: 2px solid #c9a96a; border-radius: 4px; padding: 8px 10px; font-size: .9rem; line-height: 1.55; }
+.sec-on .csay .face { display: block; width: 30px; height: 30px; margin-top: 2px; }
+.csay p { margin: 0; min-width: 0; }
+#intro .i-sec, #intro .i-by { display: none; }
+#intro.pic.has-sec .i-sec { display: block; position: absolute; inset: 0 0 22% 0; background: var(--art-sec) 62% 22% / cover no-repeat; opacity: 0; transform: translateX(10%) scale(1.04);
+  -webkit-mask: linear-gradient(180deg, #000 60%, transparent 100%); mask: linear-gradient(180deg, #000 60%, transparent 100%); transition: opacity .55s ease, transform .9s cubic-bezier(.2,.7,.2,1); filter: brightness(.9); }
+#intro.pic.has-sec.sec .i-sec { opacity: 1; transform: none; }
+#intro.pic.has-sec .i-by { display: block; font-family: "Bebas Neue", "Zen Kaku Gothic New", sans-serif; letter-spacing: .24em; font-size: .8rem; color: #c9a96a; opacity: 0; transition: opacity .4s; margin-bottom: -14px; }
+#intro.pic.has-sec.sec .i-by { opacity: 1; }
 .art-on .msg.me { position: relative; margin-right: 34px; overflow: visible; }
 .art-on .msg.me::after { content: ""; position: absolute; right: -34px; bottom: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--art-chair) center / cover; box-shadow: 0 0 0 1.5px var(--red); }
 
@@ -409,7 +429,7 @@ body.speaking .msg.luka.cur::before { animation: lorbtalk .32s ease-in-out infin
   </section>
 
   <section class="gate" id="gate" hidden>
-    <div class="gate-face" aria-hidden="true"></div>
+    <div class="gate-sec"><div class="gate-face" aria-hidden="true"></div><p class="gate-hi"><small>ティキタカ 秘書</small>お待ちしておりました、会長。<br>認証をお願いいたします。</p></div>
     <b>会長認証</b>
     <p class="note" style="padding:0">合言葉を入れると、ルカにつながります。一度入れればこの端末が覚えます（カタカナ・ひらがなも入ります）。</p>
     <input id="pass" type="text" class="masked" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="合言葉">
@@ -623,6 +643,9 @@ function applyArt() {
   const st = document.documentElement.style;
   st.setProperty("--art-orb", 'url("' + ART.orb + '")');
   if (ART.chairman) st.setProperty("--art-chair", 'url("' + ART.chairman + '")');
+  // ティキタカの秘書（v1.16.0）：受付・本日の報告・起動のあいさつに出る。ルカは球のまま
+  if (ART.secretary) st.setProperty("--art-sec", 'url("' + ART.secretary + '")');
+  if (ART.secretary_face) { st.setProperty("--art-sec-face", 'url("' + ART.secretary_face + '")'); document.body.classList.add("sec-on"); }
   document.body.classList.add("art-on");
 }
 function ensureArt(v) {
@@ -681,6 +704,19 @@ function countUp(el, ms) {
 function mkEl(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function mcore() { const m = mkEl("span", "mcore"); m.setAttribute("aria-hidden", "true"); m.append(mkEl("i"), mkEl("b")); return m; }
 // カード（形は Code.gs の cardsFrom_ / brief_ を見る）
+// 本日の報告に添える秘書のひと言：注意があればそれを、なければ「特にございません」
+function secSay(c) {
+  const out = [];
+  (c.lists || []).filter((l) => l.warn && l.items && l.items.length).forEach((l) => {
+    const h = String(l.h || ""), first = String(l.items[0] || "").split("　")[0];
+    if (/あふれ/.test(h)) out.push("会長、" + first + "から店の駐車があふれる見込みです。移動できる車のご判断をお願いいたします。");
+    else if (/車検|点検/.test(h)) out.push("2週間以内に車検・点検の車が" + l.items.length + "台ございます。ご確認ください。");
+    else if (/入れ替え/.test(h)) out.push("返ってすぐ出る車がございます。洗車・給油の段取りをお願いいたします。");
+  });
+  if (!out.length) return "会長、本日は特にご注意いただく点はございません。";
+  if (!/^会長/.test(out[0])) out[0] = "会長、" + out[0];
+  return out.slice(0, 2).join("");
+}
 function cardEl(c) {
   const e = mkEl("div", "card card-" + c.kind);
   // ALERT の帯：本日の報告・台数の見込みで、注意（warn）があるとき
@@ -690,13 +726,19 @@ function cardEl(c) {
     const a = mkEl("div", "calert"); a.append(mkEl("b", "", "ALERT"), mkEl("span", "", warns.filter((x, i, A) => A.indexOf(x) === i).join("・")));
     e.appendChild(a); e.classList.add("alerting"); e._alert = true;
   }
-  if (c.kind === "brief") e.appendChild(mkEl("div", "ckick", "TODAY'S BRIEFING"));
+  if (c.kind === "brief") {
+    // ティキタカの秘書が持ってくる報告（v1.16.0）。数字はルカ、届けるのは秘書
+    const k = mkEl("div", "csec"), t = mkEl("div");
+    t.append(mkEl("div", "ckick", "TODAY'S BRIEFING"), mkEl("small", "", "ティキタカ 秘書室より"));
+    k.append(mkEl("span", "face"), t); e.appendChild(k);
+  }
   const hd = mkEl("div", "chead"), tl = mkEl("div");
   tl.appendChild(mkEl("div", "ct", c.title || ""));
   if (c.sub) tl.appendChild(mkEl("div", "csub", c.sub));
   hd.appendChild(tl);
   if (c.big) { const b = mkEl("div", "cbig", c.big); if (c.bigSub) b.appendChild(mkEl("small", "", c.bigSub)); hd.appendChild(b); }
   e.appendChild(hd);
+  if (c.kind === "brief") { const say = secSay(c); if (say) { const b = mkEl("div", "csay"), p = mkEl("p"); p.append(mkEl("small", "", "秘書"), document.createTextNode(say)); b.append(mkEl("span", "face"), p); e.appendChild(b); } }
   if (c.stats && c.stats.length) {
     const g = mkEl("div", "cstats");
     c.stats.forEach((x) => { const t = mkEl("div", "cstat" + (x[2] ? " warn" : "")); t.append(mkEl("span", "", x[0]), mkEl("b", "", x[1])); g.appendChild(t); });
@@ -817,7 +859,7 @@ function intro() {
     scan.append(mkEl("div", "i-ticks"), mkEl("div", "i-ring"), core);
     const auth = mkEl("div", "i-auth"), bar = mkEl("div", "i-bar"), fill = mkEl("b"), msg = mkEl("div", "i-msg");
     bar.appendChild(fill);
-    o.append(mkEl("div", "i-brand", "TIKITAKA"), scan, auth, bar, msg, mkEl("div", "i-sub", "LUKA · ONLINE"));
+    o.append(mkEl("div", "i-brand", "TIKITAKA"), scan, auth, bar, mkEl("div", "i-by", "TIKITAKA 秘書"), msg, mkEl("div", "i-sub", "LUKA · ONLINE"));
     // 会長の絵があるとき：絵の中を会長から光の球へ流し、球のまわりでスキャン（球がルカの核になる）
     if (document.body.classList.contains("art-on")) {
       const pic = mkEl("div", "i-pic"), orb = mkEl("div", "i-orb");
@@ -825,6 +867,8 @@ function intro() {
       pic.appendChild(orb);
       o.prepend(pic, mkEl("div", "i-shade"));
       o.classList.add("pic");
+      // 秘書の絵があれば、認証完了のあと球の前にすっと出て、あいさつは秘書が言う（演出の長さは変えない）
+      if (ART && ART.secretary) { o.insertBefore(mkEl("div", "i-sec"), o.querySelector(".i-shade").nextSibling); o.classList.add("has-sec"); }
     }
     document.body.appendChild(o);
     SFX.play("boot");
@@ -832,6 +876,7 @@ function intro() {
     const later = (ms, f) => setTimeout(() => { if (!done) f(); }, ms);
     later(550, () => { auth.textContent = "CHAIRMAN AUTH · 会長認証中"; fill.style.width = "100%"; SFX.play("scan"); });
     later(1900, () => { o.classList.add("ok"); auth.textContent = "AUTHORIZED · 認証完了"; SFX.play("auth"); });
+    later(2200, () => o.classList.add("sec"));
     const text = greet() + "、会長";
     later(2350, () => { let i = 0; (function t() { if (done) return; msg.textContent = text.slice(0, ++i); if (i < text.length) setTimeout(t, 70); })(); });
     const end = () => { if (done) return; done = true; o.classList.add("out"); setTimeout(() => { o.remove(); introOn = false; res(true); }, 450); };
@@ -867,12 +912,12 @@ function start() {
     $("main").hidden = true; $("gate").hidden = false; setLine(/PASS:/.test(m) ? "wait" : "off");
     if (/PASS:/.test(m)) {
       // 合言葉が本当に違うときだけ忘れて、入れ直してもらう
-      $("gate-msg").textContent = pass ? "合言葉が違います" : "";
+      $("gate-msg").textContent = pass ? "合言葉が違うようです、会長。もう一度お願いいたします" : "";
       store.del("lukaPass"); pass = ""; showRetry(false);
       return;
     }
     // つながらなかっただけ（電波・Google の寝起き）：覚えた合言葉はそのまま。入れ直さずに「もう一度つなぐ」
-    $("gate-msg").textContent = "つながりませんでした（" + (/fetch|load failed|network/i.test(m) ? "電波か Google 側の一時的な不調" : m) + "）。合言葉は覚えています";
+    $("gate-msg").textContent = "申し訳ございません、つながりませんでした（" + (/fetch|load failed|network/i.test(m) ? "電波か Google 側の一時的な不調" : m) + "）。合言葉は覚えております";
     showRetry(!!pass);
     if (pass && !retried) { retried = true; setTimeout(start, 2500); }
   });
@@ -1217,6 +1262,6 @@ $("chips").addEventListener("click", (e) => {
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.15.0 -->
+<!-- ルカ v1.16.0 -->
 </body>
 </html>
