@@ -586,9 +586,10 @@ body.speaking .msg.luka.cur::before { animation: lorbtalk .32s ease-in-out infin
     <label>🔊 読み上げの声（端末）<select id="v-voice"></select></label>
     <label>高さ <span id="v-pitch-n"></span><input type="range" id="v-pitch" min="0.5" max="2" step="0.05"></label>
     <label>速さ <span id="v-rate-n"></span><input type="range" id="v-rate" min="0.6" max="1.6" step="0.05"></label>
+    <label class="chk"><input type="checkbox" id="v-fx"> 📞の声に「球の響き」（少し電子的に）</label>
     <label class="chk"><input type="checkbox" id="v-sfx"> 効果音（起動・送る・答えの音）</label>
     <div class="vrow"><button type="button" id="v-try">試しに聞く</button><button type="button" id="v-reset" class="sub">元に戻す</button><button type="button" id="v-close" class="sub">閉じる</button></div>
-    <p class="note" style="padding:0">📞の声はどれも日本語で話します（かっこ内は声の名前）。🔊の声は端末に入っている日本語の声です。iPhone は「設定 → アクセシビリティ → 読み上げコンテンツ → 声 → 日本語」で、より自然な声（拡張・プレミアム）を追加できます。この端末に覚えます。</p>
+    <p class="note" style="padding:0">📞の声はどれも日本語で話します（かっこ内は声の名前）。★はドラマのルカに近い声（女性・落ち着いた・はっきり）。🔊の声は端末に入っている日本語の声です。iPhone は「設定 → アクセシビリティ → 読み上げコンテンツ → 声 → 日本語」で、より自然な声（拡張・プレミアム）を追加できます。この端末に覚えます。</p>
   </section>
 
   <section class="gate" id="gate" hidden>
@@ -748,11 +749,32 @@ class LukaLive {
     const src = this.ctx.createBufferSource();
     // 声の大きさを画面のAIの核に映すため、分析器を通してから鳴らす（v1.10.0）
     if (!this.an) { this.an = this.ctx.createAnalyser(); this.an.fftSize = 512; this.an.connect(this.ctx.destination); }
-    src.buffer = buf; src.connect(this.an);
+    if (!this.out) this.out = this.fxChain();
+    src.buffer = buf; src.connect(this.out);
     const t = Math.max(this.ctx.currentTime + 0.04, this.next);
     src.start(t); this.next = t + buf.duration;
     this.srcs.add(src); src.onended = () => this.srcs.delete(src);
     this.ev("audio", this.bytesIn);
+  }
+  // 「球の響き」（v1.20.0）：声を少しだけ電子的にする。人の声の自然さは残す程度に薄く
+  //  ・ごく短い遅れ（12ms）を薄く重ねて、わずかに金属的な響き（くし形フィルタ）
+  //  ・45ms の小さなこだまで、球の中から聞こえるような広がり
+  //  ・低い音を少し削り、はっきり聞こえる帯（3kHz あたり）を少し上げる
+  // fx をオフにすると、Gemini の声をそのまま鳴らす
+  fxChain() {
+    const on = typeof this.o.fx === "function" ? this.o.fx() : this.o.fx !== false;
+    if (!on) return this.an;
+    const c = this.ctx, inp = c.createGain();
+    const hp = c.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 140;
+    const pk = c.createBiquadFilter(); pk.type = "peaking"; pk.frequency.value = 3000; pk.Q.value = 0.9; pk.gain.value = 3;
+    inp.connect(hp); hp.connect(pk);
+    const dry = c.createGain(); dry.gain.value = 0.8; pk.connect(dry); dry.connect(this.an);
+    const comb = c.createDelay(0.1); comb.delayTime.value = 0.012;
+    const fb = c.createGain(); fb.gain.value = 0.3; comb.connect(fb); fb.connect(comb);
+    const cw = c.createGain(); cw.gain.value = 0.22; pk.connect(comb); comb.connect(cw); cw.connect(this.an);
+    const echo = c.createDelay(0.2); echo.delayTime.value = 0.045;
+    const ew = c.createGain(); ew.gain.value = 0.1; pk.connect(echo); echo.connect(ew); ew.connect(this.an);
+    return inp;
   }
   stopPlayback() { this.srcs.forEach((s) => { try { s.stop(); } catch (e) { /* */ } }); this.srcs.clear(); this.next = 0; }
 
@@ -768,6 +790,7 @@ class LukaLive {
     if (this.node) { try { this.node.disconnect(); } catch (e) { /* */ } this.node = null; }
     this.stopPlayback();
     if (this.ctx) { try { this.ctx.close(); } catch (e) { /* */ } this.ctx = null; }
+    this.an = null; this.out = null;   // 次の会話は新しい AudioContext で作り直す
   }
   static b64(buf) {
     const u = new Uint8Array(buf); let s = "";
@@ -1483,13 +1506,17 @@ if (canListen) $("mic").hidden = false;
 else { $("voice-hint").hidden = false; $("voice-hint").textContent = "話して聞くときは、キーボードのマイクのボタンを使ってください。"; }
 
 // 声の設定（端末に覚える）：声の名前・高さ・速さ
-const VDEF = { name: "", pitch: 1, rate: 1.1 };
+// v1.20.0：ドラマのルカに合わせて「女性・普通の速さ」に。前の設定（lukaVoice）は使わず、この既定から始める
+const VDEF = { name: "", pitch: 1, rate: 1.0 };
 let vset = Object.assign({}, VDEF);
-try { Object.assign(vset, JSON.parse(store.get("lukaVoice") || "{}")); } catch (e) { /* 既定のまま */ }
+try { Object.assign(vset, JSON.parse(store.get("lukaVoice2") || "{}")); } catch (e) { /* 既定のまま */ }
 function jaVoices() { return canSpeak ? speechSynthesis.getVoices().filter((v) => /^ja/i.test(v.lang)) : []; }
 function jaVoice() {
   const vs = jaVoices();
-  return vs.find((v) => v.name === vset.name) || vs.find((v) => /Kyoko|O-ren|Otoya|Google/i.test(v.name)) || vs[0] || null;
+  // 選んでいなければ女性の声から（Kyoko → O-ren → Google）。拡張・プレミアムの声があればそちらを先に
+  const pick = (re) => vs.filter((v) => re.test(v.name)).sort((a, b) => (/拡張|プレミアム|Enhanced|Premium/i.test(b.name) ? 1 : 0) - (/拡張|プレミアム|Enhanced|Premium/i.test(a.name) ? 1 : 0))[0];
+  return vs.find((v) => v.name === vset.name) || pick(/Kyoko/i) || pick(/O-ren/i) || pick(/Google/i)
+    || vs.find((v) => !/Otoya|Hattori|男性|Male/i.test(v.name)) || vs[0] || null;
 }
 function fillVoices() {
   const vs = jaVoices(), sel = $("v-voice");
@@ -1502,7 +1529,7 @@ function showVset() {
   $("v-pitch").value = vset.pitch; $("v-pitch-n").textContent = Number(vset.pitch).toFixed(2);
   $("v-rate").value = vset.rate; $("v-rate-n").textContent = Number(vset.rate).toFixed(2);
 }
-function saveVset() { store.set("lukaVoice", JSON.stringify(vset)); }
+function saveVset() { store.set("lukaVoice2", JSON.stringify(vset)); }
 if (canSpeak) {
   fillVoices();
   speechSynthesis.onvoiceschanged = fillVoices;   // 声の一覧はあとから届くことがある
@@ -1510,6 +1537,8 @@ if (canSpeak) {
   $("voice-open").addEventListener("click", () => { $("vset").hidden = !$("vset").hidden; fillVoices(); showVset(); });
   $("v-close").addEventListener("click", () => { $("vset").hidden = true; });
   $("v-sfx").checked = store.get("lukaSfx") !== "0";
+  $("v-fx").checked = store.get("lukaFx") !== "0";
+  $("v-fx").addEventListener("change", (e) => store.set("lukaFx", e.target.checked ? "1" : "0"));
   $("v-sfx").addEventListener("change", (e) => { store.set("lukaSfx", e.target.checked ? "1" : "0"); if (e.target.checked) SFX.play("reply"); });
   $("v-voice").addEventListener("change", (e) => { vset.name = e.target.value; saveVset(); });
   $("v-pitch").addEventListener("input", (e) => { vset.pitch = +e.target.value; showVset(); saveVset(); });
@@ -1634,7 +1663,8 @@ const canCall = canListen && !!(navigator.mediaDevices && navigator.mediaDevices
   // 名前は英語だが、どの声も日本語で話す。選ぶときは日本語の説明で
   const DESC = { Kore: "きりっと", Aoede: "さわやか", Leda: "若々しい", Zephyr: "明るい", Callirrhoe: "おおらか", Autonoe: "はきはき", Despina: "なめらか", Erinome: "はっきり", Laomedeia: "元気", Achernar: "やわらか", Gacrux: "大人っぽい", Pulcherrima: "前向き", Vindemiatrix: "やさしい", Sulafat: "あたたかい",
     Puck: "元気", Charon: "落ち着いた説明口調", Fenrir: "勢いがある", Orus: "きりっと", Enceladus: "息まじり", Iapetus: "はっきり", Umbriel: "おおらか", Algieba: "なめらか", Algenib: "しゃがれ声", Rasalgethi: "説明上手", Alnilam: "力強い", Schedar: "落ち着き", Achird: "親しみやすい", Zubenelgenubi: "くだけた", Sadachbia: "生き生き", Sadaltager: "物知り" };
-  LIVE_VOICES.forEach((v, k) => { const o = document.createElement("option"); o.value = v; o.textContent = (k < 14 ? "女性・" : "男性・") + DESC[v] + "（" + v + "）"; sel.appendChild(o); });
+  const STAR = ["Kore", "Erinome", "Despina"];   // ルカ向き（女性・落ち着いた・はっきり）。v1.20.0
+  STAR.concat(LIVE_VOICES.filter((v) => STAR.indexOf(v) < 0)).forEach((v) => { const o = document.createElement("option"); o.value = v; o.textContent = (STAR.indexOf(v) >= 0 ? "★" : "") + (LIVE_VOICES.indexOf(v) < 14 ? "女性・" : "男性・") + DESC[v] + "（" + v + "）"; sel.appendChild(o); });
   sel.value = store.get("lukaLiveVoice") || "Kore";
   sel.addEventListener("change", () => store.set("lukaLiveVoice", sel.value));
 })();
@@ -1659,6 +1689,7 @@ if (canCall) {
     call = new LukaLive({
       getSession: () => api("live", { pass, voice: $("v-live").value }),
       runTool: (name, args) => api("tool", { pass, name, args }),
+      fx: () => store.get("lukaFx") !== "0",
       onEvent: (t, d) => {
         if (t === "status") $("callst").textContent = d;
         else if (t === "you") { lukaEl = null; bubble("me", d); }
@@ -1788,6 +1819,6 @@ $("chips").addEventListener("click", (e) => {
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.19.1 -->
+<!-- ルカ v1.20.0 -->
 </body>
 </html>
