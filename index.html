@@ -895,12 +895,12 @@ function overSay(c, item) {
   const d = C && C.days.find((x) => x.d === day);
   if (d) {
     const oi = ctlOverAt(d, C), e = oi > 0 ? d.ev[oi - 1] : null;
-    if (oi === 0) when = day + " の朝の時点";
-    else if (e && e.t) when = day + " " + e.t + "の" + (e.k === "in" ? "返却" : "貸出") + "（" + e.no + "）";
+    if (oi === 0) when = day + "の朝の時点で";
+    else if (e && e.t) when = day + " " + e.t + "の" + (e.k === "in" ? "返却" : "貸出") + "（" + e.no + "）で";
   }
   if (plus) what.push("全体で" + plus + "台");
   if (nN && capN && +nN > capN) what.push("軽以外が" + (nN - capN) + "台");
-  return "会長、" + when + "で、" + (what.length ? what.join("・") : "駐車") + "あふれる見込みです。移動できる車のご判断をお願いいたします。";
+  return "会長、" + when + "、" + (what.length ? what.join("・") : "駐車が") + "あふれる見込みです。移動できる車のご判断をお願いいたします。";
 }
 function secSay(c) {
   const out = [];
@@ -1788,6 +1788,6 @@ $("chips").addEventListener("click", (e) => {
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.19.0 -->
+<!-- ルカ v1.19.1 -->
 </body>
 </html>
