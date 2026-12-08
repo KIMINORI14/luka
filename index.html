@@ -44,14 +44,16 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Noto S
 .core { position: relative; width: 84px; height: 84px; flex: none; display: grid; place-items: center; }
 .core b { position: relative; z-index: 1; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
   font-family: "Bebas Neue", sans-serif; font-size: 1.7rem; color: #fff; letter-spacing: .05em;
-  background: radial-gradient(circle at 35% 30%, #ff6a70 0%, var(--red) 45%, var(--red-deep) 100%);
-  box-shadow: 0 0 18px rgba(215,38,47,.9), 0 0 48px rgba(215,38,47,.45); animation: breathe 3.2s ease-in-out infinite;
+  /* v1.19.0：ルカは会長の白〜薄紫の光る球。どの画面でも同じ球にそろえる（赤はまわりのリングに残す） */
+  background: radial-gradient(circle at 40% 34%, #fff 0, #f1ecff 20%, #b7abff 40%, #5a4ea6 62%, #191428 82%);
+  box-shadow: 0 0 0 1.5px rgba(215,38,47,.85), 0 0 14px rgba(190,180,255,.5); animation: breathe 3.2s ease-in-out infinite;
   transform: scale(calc(1 + var(--lvl, 0) * .32)); transition: transform .08s linear; }
 .core i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(215,38,47,.7); border-top-color: transparent; border-left-color: rgba(255,255,255,.35);
   animation: spin 9s linear infinite; }
 .core i + i { inset: 10px; border-color: rgba(255,255,255,.18); border-right-color: rgba(215,38,47,.9); animation-duration: 5s; animation-direction: reverse; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@keyframes breathe { 50% { box-shadow: 0 0 10px rgba(215,38,47,.6), 0 0 28px rgba(215,38,47,.25); } }
+@keyframes breathe { 50% { box-shadow: 0 0 0 1.5px rgba(215,38,47,.6), 0 0 26px rgba(205,195,255,.75); filter: brightness(1.12); } }
+.art-on .core b { --ow: calc(46px / .23 * .55); background: var(--art-orb) no-repeat; background-size: var(--ow) auto; background-position: calc(23px - .775 * var(--ow)) calc(23px - .19 * var(--ow)); }
 .id { min-width: 0; display: grid; gap: 3px; }
 .kicker { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-family: "Bebas Neue", "Zen Kaku Gothic New", sans-serif; font-size: .9rem; letter-spacing: .14em; color: #d9d9dd; }
 .kicker .bar { width: 4px; height: 14px; background: var(--red); border-radius: 1px; }
@@ -146,18 +148,18 @@ button:disabled { opacity: .45; }
 /* ---- v1.10.0 演出 ---- */
 /* 小さいAIの核（考え中の吹き出し・声で話すバー） */
 .mcore { position: relative; width: 22px; height: 22px; display: inline-grid; place-items: center; flex: none; vertical-align: middle; }
-.mcore b { width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff6a70, var(--red) 55%, var(--red-deep));
-  box-shadow: 0 0 8px rgba(215,38,47,.9); transform: scale(calc(1 + var(--lvl, 0) * .9)); transition: transform .08s linear; }
+.mcore b { width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 40% 34%, #fff 0, #f1ecff 20%, #b7abff 45%, #5a4ea6 75%);
+  box-shadow: 0 0 0 1px rgba(215,38,47,.8), 0 0 8px rgba(190,180,255,.8); transform: scale(calc(1 + var(--lvl, 0) * .9)); transition: transform .08s linear; }
 .mcore i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(215,38,47,.8); border-top-color: transparent; animation: spin 1.1s linear infinite; }
 .callbar .mcore { width: 34px; height: 34px; } .callbar .mcore b { width: 14px; height: 14px; } .callbar .mcore i { animation-duration: 6s; }
 /* 考えている */
 body.thinking .core i { animation-duration: 1.1s; }
 body.thinking .core i + i { animation-duration: .7s; }
 body.thinking .core b { animation: think .7s ease-in-out infinite; }
-@keyframes think { 50% { box-shadow: 0 0 34px rgba(215,38,47,1), 0 0 70px rgba(215,38,47,.6); filter: brightness(1.25); } }
+@keyframes think { 50% { box-shadow: 0 0 0 2px rgba(255,80,88,1), 0 0 34px rgba(205,195,255,1); filter: brightness(1.3); } }
 /* 読み上げ中 */
 body.speaking .core b, body.speaking .callbar .mcore b { animation: talk .32s ease-in-out infinite alternate; }
-@keyframes talk { from { filter: brightness(1); } to { filter: brightness(1.5); box-shadow: 0 0 30px rgba(255,90,97,1), 0 0 60px rgba(215,38,47,.6); } }
+@keyframes talk { from { filter: brightness(1); } to { filter: brightness(1.5); box-shadow: 0 0 0 2px rgba(255,90,97,1), 0 0 30px rgba(205,195,255,.95); } }
 .msg.luka .who::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--red); box-shadow: 0 0 6px var(--red); margin-right: 6px; vertical-align: 2px; }
 .msg.wait { display: flex; align-items: center; gap: 8px; }
 .msg.wait::after { content: ""; width: 1.4em; text-align: left; animation: dots 1.2s steps(4) infinite; }
@@ -204,6 +206,11 @@ body.speaking .core b, body.speaking .callbar .mcore b { animation: talk .32s ea
 @keyframes icore { 0% { opacity: 0; transform: scale(.6); filter: brightness(3); } 60% { opacity: 1; } 100% { opacity: 1; transform: scale(1.3); filter: none; } }
 #intro .i-msg { min-height: 1.6em; font-family: "Zen Kaku Gothic New", sans-serif; font-weight: 900; font-size: 1.35rem; letter-spacing: .08em; margin-top: 22px; }
 #intro .i-sub { font-family: "Bebas Neue", sans-serif; letter-spacing: .3em; color: #46d369; font-size: .95rem; opacity: 0; animation: ifade .5s ease-out 3.1s forwards; }
+#intro .i-skip { position: absolute; left: 0; right: 0; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); text-align: center; font-size: .75rem; letter-spacing: .12em; color: rgba(255,255,255,.55); z-index: 3; opacity: 0; animation: ifade .4s ease-out .6s forwards; }
+.linkst { position: fixed; z-index: 49; left: 50%; top: 42%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 999px; background: rgba(10,10,12,.92); border: 1px solid rgba(215,38,47,.45); font-family: "Bebas Neue", "Zen Kaku Gothic New", sans-serif; letter-spacing: .14em; font-size: .85rem; color: #d9d9dd; }
+.linkst i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(215,38,47,.85); border-top-color: transparent; animation: spin 1s linear infinite; }
+.card.stale { opacity: .92; }
+.cstale { margin: 8px 0 0; padding: 6px 9px; border-radius: 5px; background: var(--warn-soft); color: var(--warn); font-size: .8rem; font-weight: 700; }
 @keyframes ifade { to { opacity: 1; } }
 .chk { display: flex !important; align-items: center; gap: 8px; }
 .chk input { width: 20px; height: 20px; accent-color: var(--red); }
@@ -280,8 +287,9 @@ body.speaking .core b, body.speaking .callbar .mcore b { animation: talk .32s ea
 
 /* ALERT の帯 */
 .calert { margin: -12px -13px 0; padding: 6px 13px; display: flex; align-items: center; gap: 8px; font-size: .8rem; font-weight: 700; color: #fff;
-  background: repeating-linear-gradient(135deg, var(--red) 0 12px, var(--red-deep) 12px 24px); background-size: 34px 34px; animation: stripes 1.2s linear infinite; }
-.calert b { font-family: "Bebas Neue", sans-serif; font-size: 1.05rem; letter-spacing: .22em; animation: alertblink 1s steps(2) infinite; }
+  background: repeating-linear-gradient(135deg, var(--red) 0 12px, var(--red-deep) 12px 24px); background-size: 34px 34px; animation: stripes 1.2s linear 4; }
+/* 点滅と縞の動きは出た直後の数秒だけ（毎日見ても疲れないように。赤い帯は残す。v1.19.0） */
+.calert b { font-family: "Bebas Neue", sans-serif; font-size: 1.05rem; letter-spacing: .22em; animation: alertblink 1s steps(2) 5; }
 .calert span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @keyframes stripes { to { background-position: 34px 0; } }
 @keyframes alertblink { 50% { opacity: .35; } }
@@ -314,7 +322,7 @@ body.speaking .core b, body.speaking .callbar .mcore b { animation: talk .32s ea
 #intro.ok .i-flare { animation: flare .9s ease-out both, orbglow 1.4s ease-in-out .9s infinite; }
 @keyframes flare { 0% { transform: scale(1); opacity: 1; } 35% { transform: scale(2.6); opacity: 1; } 100% { transform: scale(1); opacity: .9; } }
 #intro.pic { align-content: end; padding-bottom: calc(9vh + env(safe-area-inset-bottom, 0px)); }
-#intro.pic > :not(.i-pic):not(.i-shade):not(.i-brand):not(.i-sec) { position: relative; z-index: 2; }
+#intro.pic > :not(.i-pic):not(.i-shade):not(.i-brand):not(.i-sec):not(.i-skip) { position: relative; z-index: 2; }
 #intro.pic .i-sec { z-index: 1; }
 #intro.pic > .i-brand { z-index: 2; position: absolute; top: calc(26px + env(safe-area-inset-top, 0px)); left: 0; right: 0; text-align: center; text-shadow: 0 2px 12px #000; }
 #intro.pic .i-scan { display: none; }
@@ -375,7 +383,7 @@ body.speaking .msg.luka.cur::before { animation: lorbtalk .32s ease-in-out infin
 .msg.wait .st::before { content: "▸"; color: var(--red); }
 .msg.wait .st.now { color: var(--ink); }
 .msg.wait .st.now::after { content: ""; width: 1.4em; animation: dots 1.2s steps(4) infinite; }
-.msg.wait .st.done::before { content: "✓"; color: #46d369; }
+.msg.wait .st.past { opacity: .55; }
 
 /* ---- v1.17.0 管制室・次の動き・ハツキの通知・会長命令・極秘の報告 */
 .topstick { position: sticky; top: 0; z-index: 3; }
@@ -397,7 +405,7 @@ body.speaking .msg.luka.cur::before { animation: lorbtalk .32s ease-in-out infin
 .row-h .en { font-family: "Bebas Neue", sans-serif; letter-spacing: .22em; color: var(--red); font-size: .85rem; margin-left: 8px; font-weight: 400; }
 
 /* ハツキの通知 */
-.hnote { position: fixed; z-index: 45; left: 10px; right: 10px; top: calc(10px + env(safe-area-inset-top, 0px)); max-width: 540px; margin: 0 auto; display: flex; gap: 11px; align-items: flex-start; padding: 11px 12px; border-radius: 14px; cursor: pointer;
+.hnote { position: fixed; z-index: 38; left: 10px; right: 10px; top: calc(10px + env(safe-area-inset-top, 0px)); max-width: 540px; margin: 0 auto; display: flex; gap: 11px; align-items: flex-start; padding: 11px 12px; border-radius: 14px; cursor: pointer;
   background: rgba(28,28,31,.9); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); border: 1px solid rgba(201,169,106,.45); box-shadow: 0 14px 34px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.4);
   transform: translateY(-140%); opacity: 0; transition: transform .5s cubic-bezier(.2,1.25,.35,1), opacity .3s; }
 .hnote.on { transform: none; opacity: 1; }
@@ -507,7 +515,8 @@ body.speaking .msg.luka.cur::before { animation: lorbtalk .32s ease-in-out infin
 .ctl-say { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 6px; background: rgba(31,31,35,.85); border-left: 3px solid var(--red); }
 .ctl-say p { margin: 0; font-size: .9rem; line-height: 1.55; }
 .ctl-say p small { display: block; font-family: "Bebas Neue", sans-serif; letter-spacing: .2em; color: var(--red); font-size: .75rem; }
-.ctl-say .orb { flex: none; width: 26px; height: 26px; border-radius: 50%; margin-top: 3px; background: radial-gradient(circle at 35% 30%, #fff 0%, #ffb3b6 18%, var(--red) 52%, var(--red-deep) 100%); box-shadow: 0 0 12px rgba(215,38,47,.8); animation: lorb 2.4s ease-in-out infinite; }
+.ctl-say .orb { flex: none; width: 26px; height: 26px; border-radius: 50%; margin-top: 3px; background: radial-gradient(circle at 40% 34%, #fff 0, #f1ecff 20%, #b7abff 40%, #5a4ea6 62%, #191428 82%); box-shadow: 0 0 0 1.5px rgba(215,38,47,.85), 0 0 10px rgba(190,180,255,.45); animation: lorb 2.4s ease-in-out infinite; }
+.art-on .ctl-say .orb { --ow: calc(26px / .23 * .55); background: var(--art-orb) no-repeat; background-size: var(--ow) auto; background-position: calc(13px - .775 * var(--ow)) calc(13px - .19 * var(--ow)); }
 .ctl-note { font-size: .7rem; color: #77777d; margin: 0; }
 .ctl-fc span { white-space: nowrap; }
 .ctl-fc { display: flex; gap: 4px 8px; align-items: center; flex-wrap: wrap; margin-top: 5px; font-size: .7rem; color: var(--muted); }
@@ -542,7 +551,7 @@ body.speaking .msg.luka.cur::before { animation: lorbtalk .32s ease-in-out infin
       <button type="button" class="speak-tg" id="park-open" title="車の使い方（店に置く台数の数え方）">🚗</button>
     </div>
     <div class="hero-body">
-      <div class="core" aria-hidden="true"><i></i><i></i><b>L</b></div>
+      <div class="core" aria-hidden="true"><i></i><i></i><b></b></div>
       <div class="id">
         <div class="kicker"><span class="bar"></span>会長専用<span class="en">CHAIRMAN ONLY</span></div>
         <h1>ルカ<span class="en">LUKA</span></h1>
@@ -784,7 +793,8 @@ const inGas = !!(window.google && google.script && google.script.run);
 // api(action, { pass, question, history, voice, name, args })
 const GS_FN = { hello: (r, b) => r.hello(b.pass), ask: (r, b) => r.ask(b.pass, b.question, b.history),
   live: (r, b) => r.liveStart(b.pass, b.voice), tool: (r, b) => r.liveTool(b.pass, b.name, b.args),
-  parking_get: (r, b) => r.parkingGet(b.pass), parking_set: (r, b) => r.parkingSet(b.pass, b.settings) };
+  parking_get: (r, b) => r.parkingGet(b.pass), parking_set: (r, b) => r.parkingSet(b.pass, b.settings),
+  art: (r, b) => r.art(b.pass) };   // v1.19.0：Google の中で開いたときも絵を取れるように（前は呼び先が無かった）
 function api(fn, b) {
   return new Promise((res, rej) => {
     if (inGas) { GS_FN[fn](google.script.run.withSuccessHandler(res).withFailureHandler(rej), b); return; }
@@ -797,6 +807,10 @@ function api(fn, b) {
 }
 const chat = [];
 let lastBrief = null;
+// 報告を受け取ったら、作った時刻を添えて覚える（文書番号・「前回分」の表示に使う。v1.19.0）
+function takeBrief(r) { lastBrief = r && r.brief ? Object.assign(r.brief, { _at: Date.now() }) : null; if (r && r.fetchedAt) stamp(r.fetchedAt); startNext(); }
+// 報告だけ取り直す（駐車の設定を保存した後・アプリに戻ったとき）。管制室・NEXT・今日/明日の表示が新しくなる
+function refreshBrief() { return api("hello", { pass }).then((r) => { takeBrief(r); return true; }).catch(() => false); }
 // 会長の絵（v1.13.0）：合言葉が通った後に art で受け取り、端末に覚える。版（artV）が変わったときだけ取り直す
 let ART = null;
 try { ART = JSON.parse(store.get("lukaArt") || "null"); } catch (e) { ART = null; }
@@ -816,8 +830,10 @@ function applyArt() {
 }
 function ensureArt(v) {
   if (!v || (ART && ART.v === v)) return Promise.resolve();
+  // 絵を取りに行くあいだ（最大8秒）、何も出ないと止まって見えるので「回線接続中」を出す（v1.19.0）
+  const st = mkEl("div", "linkst"); st.append(mkEl("i"), document.createTextNode("SECURE LINK · 回線接続中…")); document.body.appendChild(st);
   const get = api("art", { pass }).then((a) => { if (a && a.v && a.orb) { ART = a; store.set("lukaArt", JSON.stringify(a)); applyArt(); } });
-  return Promise.race([get, new Promise((r) => setTimeout(r, 8000))]).catch(() => {});
+  return Promise.race([get, new Promise((r) => setTimeout(r, 8000))]).catch(() => {}).then(() => st.remove());
 }
 applyArt();
 
@@ -871,11 +887,26 @@ function mkEl(tag, cls, text) { const e = document.createElement(tag); if (cls) 
 function mcore() { const m = mkEl("span", "mcore"); m.setAttribute("aria-hidden", "true"); m.append(mkEl("i"), mkEl("b")); return m; }
 // カード（形は Code.gs の cardsFrom_ / brief_ を見る）
 // 本日の報告に添える秘書のひと言：注意があればそれを、なければ「特にございません」
+// v1.19.0：あふれは「日時 → 何台あふれるか → ご判断」の順で短く。数字は報告のデータにあるものだけ（推測しない）
+function overSay(c, item) {
+  const day = String(item || "").split("　")[0], C = c.ctl;
+  const capN = C ? C.capN : 0, plus = (String(item).match(/（\+(\d+)）/) || [])[1], nN = (String(item).match(/軽以外(\d+)台/) || [])[1];
+  let when = day, what = [];
+  const d = C && C.days.find((x) => x.d === day);
+  if (d) {
+    const oi = ctlOverAt(d, C), e = oi > 0 ? d.ev[oi - 1] : null;
+    if (oi === 0) when = day + " の朝の時点";
+    else if (e && e.t) when = day + " " + e.t + "の" + (e.k === "in" ? "返却" : "貸出") + "（" + e.no + "）";
+  }
+  if (plus) what.push("全体で" + plus + "台");
+  if (nN && capN && +nN > capN) what.push("軽以外が" + (nN - capN) + "台");
+  return "会長、" + when + "で、" + (what.length ? what.join("・") : "駐車") + "あふれる見込みです。移動できる車のご判断をお願いいたします。";
+}
 function secSay(c) {
   const out = [];
   (c.lists || []).filter((l) => l.warn && l.items && l.items.length).sort((a, b) => isOverList(b) - isOverList(a)).forEach((l) => {   // あふれを先に
-    const h = String(l.h || ""), first = String(l.items[0] || "").split("　")[0];
-    if (/あふれ/.test(h)) out.push("会長、" + first + "から店の駐車があふれる見込みです。移動できる車のご判断をお願いいたします。");
+    const h = String(l.h || "");
+    if (/あふれ/.test(h)) out.push(overSay(c, l.items[0]));
     else if (/車検|点検/.test(h)) out.push("2週間以内に車検・点検の車が" + l.items.length + "台ございます。ご確認ください。");
     else if (/入れ替え/.test(h)) out.push("返ってすぐ出る車がございます。洗車・給油の段取りをお願いいたします。");
   });
@@ -905,9 +936,11 @@ function cardEl(c) {
   if (c.kind === "brief") {
     // 極秘の報告（v1.17.0）：機密文書の帯と「極秘」の判子。最後に「報告作成 ルカ」の判子（v1.17.3：前は「確認済」＝人が確かめたように見えた）
     // 黒塗りがはがれるのは文書番号だけ（v1.17.3：数字と名前は最初から読める）
-    const n = new Date(), cl = mkEl("div", "cclass");
+    // 文書番号は報告を作った時刻（取り直せなかった前回分を、新しい番号で出さない。v1.19.0）
+    const n = new Date(c._at || Date.now()), cl = mkEl("div", "cclass");
     cl.append(mkEl("span", "", "CLASSIFIED · 会長限定"), mkEl("b", "", "NO." + String(n.getMonth() + 1).padStart(2, "0") + String(n.getDate()).padStart(2, "0") + "-" + hhmm(n).replace(":", "")));
     cl.appendChild(mkEl("span", "cstamp", "極秘")); e.appendChild(cl);
+    if (c._stale) { e.classList.add("stale"); e.appendChild(mkEl("div", "cstale", "⚠ 更新できませんでした。" + hhmm(n) + " に取得した前回分の報告です")); }
     e._done = mkEl("span", "cstamp done"); e._done.append(mkEl("i", "", "報告"), mkEl("i", "", "作成"), mkEl("small", "", "ルカ"));   // 見出しの右に押す（下の一覧の文字に重ならないように）
     // ティキタカの秘書が持ってくる報告（v1.16.0）。数字はルカ、届けるのは秘書
     const k = mkEl("div", "csec"), t = mkEl("div");
@@ -934,7 +967,7 @@ function cardEl(c) {
     else nx.append(mkEl("span", "", "次の予定"), document.createTextNode("今日・明日の時刻のある返却・貸出はもうありません"));
     e.appendChild(nx);
     const j = mkEl("div", "cjudge" + (wl.length ? "" : " none")), jh = mkEl("div", "csec-h", "会長のご判断が必要な事項");
-    jh.appendChild(mkEl("small", "", wl.length ? wl.length + "件" : "なし"));
+    jh.appendChild(mkEl("small", "", wl.length ? wl.length + "項目" : "なし"));   // 一覧の種類の数なので「件」ではなく「項目」（v1.19.0）
     const b = mkEl("div", "csay"), p = mkEl("p"); p.append(mkEl("small", "", "ハツキ"), document.createTextNode(secSay(c))); b.append(mkEl("span", "face"), p);
     j.append(jh, b);
     wl.forEach((l) => j.appendChild(listEl(l)));
@@ -986,8 +1019,9 @@ function addCard(c) {
   const e = cardEl(c); $("log").appendChild(e);
   // 出てから：光の線の走る長さ・数字の数え上げ・棒グラフが伸びる・ALERT の音
   e.style.setProperty("--h", e.offsetHeight + "px");
-  e.querySelectorAll(".cbig, .cstat b, .cbar .cv").forEach((x) => countUp(x, 900));
+  // 料金・台数は数え上げずに、最初から完成した数字を出す（途中の数字を読み違えないように。v1.19.0）
   requestAnimationFrame(() => requestAnimationFrame(() => e.querySelectorAll(".ctrack i").forEach((f) => { f.style.width = f.dataset.w; })));
+  if (c._stale) return e;   // 前回分の再表示：音も判子の音も鳴らさない
   if (e._alert) setTimeout(() => SFX.play("alert"), 350);
   if (c.kind === "brief") { setTimeout(() => SFX.play("stamp"), 420); setTimeout(() => SFX.play("stamp"), 2200); }
   return e;
@@ -1023,7 +1057,11 @@ const CTL = (function () {
     const place = (id) => {
       const c = info[id];
       // 決まった枠のある車（故障・整備中・レインボー）はその枠へ
-      if (c.fx) { const k = defs.findIndex((x) => x.name === c.fx); if (k >= 0 && !slots[k]) { slots[k] = id; return; } }
+      // 決まった枠に別の車がいたら、その車をほかの枠へ動かしてでも固定の車を置く（v1.19.0。前は🔒の車が別の枠に描かれることがあった）
+      if (c.fx) {
+        const k = defs.findIndex((x) => x.name === c.fx);
+        if (k >= 0 && (!slots[k] || !info[slots[k]].fx)) { const moved = slots[k]; slots[k] = id; if (moved) place(moved); return; }
+      }
       let i;
       if (c.kei) { i = freeIn(kI); if (i == null) i = freeIn(nI); }
       else {
@@ -1084,7 +1122,12 @@ const CTL = (function () {
     const oi = ctlOverAt(d, C), name = d.label === "今日" ? "本日" : d.label === "明日" ? "明日" : d.d;
     let peak = d.cars.length, at = "朝";
     d.ev.forEach((e) => { if (e.n > peak) { peak = e.n; at = e.t || "時刻？"; } });
-    if (oi === 0) return "会長、" + name + "は朝の時点で枠を超えています（" + d.cars.length + "台／" + C.cap + "台）。移動できる車のご判断をお願いします。";
+    if (oi === 0) {   // どちらの枠を超えているかを言う（全体は収まっていても軽以外だけ超えることがある。v1.19.0）
+      const n0 = d.cars.length, nN0 = d.cars.filter((x) => !x.kei).length, why = [];
+      if (n0 > C.cap) why.push("全体 " + n0 + "台／" + C.cap + "台");
+      if (nN0 > C.capN) why.push("軽以外 " + nN0 + "台／" + C.capN + "台");
+      return "会長、" + name + "は朝の時点で枠を超えています（" + why.join("・") + "）。移動できる車のご判断をお願いします。";
+    }
     if (oi > 0) {
       const e = d.ev[oi - 1], o = e.n > C.cap ? "全体で" + (e.n - C.cap) + "台" : "軽以外が" + (e.nN - C.capN) + "台";
       return "会長、" + name + " " + (e.t || "") + "の" + (e.k === "in" ? "返却" : "貸出") + "（" + e.no + "）で" + o + "あふれます。それまでに移動できる車のご判断をお願いします。";
@@ -1092,9 +1135,8 @@ const CTL = (function () {
     if (!d.ev.length) return "会長、" + name + "は返却・貸出がありません。店に" + d.cars.length + "台のままです。";
     return "会長、" + name + "は最大" + peak + "台（" + at + "）で、全体" + C.cap + "台・軽以外" + C.capN + "台の枠に収まります。";
   }
-  function draw(anim) {
+  function draw(anim, keepRange) {
     const box = $("ctl"), d = C.days[di], f = sim.fr[step], ev = f.ev, over = isOver(f.n, f.nN, C);
-    box.textContent = "";
     const w = el("div", "ctl-in");
     const top = el("div", "ctl-top"), tt = el("div", "t");
     tt.append(el("div", "ckick", "CONTROL ROOM"), el("b", "", "管制室"), el("small", "", "業務レンタカー大正店の駐車場　" + d.d + (d.off ? "（休み）" : "")));
@@ -1141,7 +1183,7 @@ const CTL = (function () {
     pl.onclick = () => { if (timer) { stop(); draw(); } else play(); };
     const trk = el("div", "ctl-track"), rg = document.createElement("input");
     rg.type = "range"; rg.min = 0; rg.max = sim.fr.length - 1; rg.value = step; rg.setAttribute("aria-label", "時刻");
-    rg.oninput = () => { stop(); step = +rg.value; draw(); };
+    rg.oninput = () => { stop(); step = +rg.value; draw(false, true); };
     const tk = el("div", "ctl-ticks");
     sim.fr.forEach((q, k) => tk.appendChild(el("i", (isOver(q.n, q.nN, C) ? "over" : q.ev ? q.ev.k : "") + (k === step ? " cur" : ""))));
     const tl = el("div", "ctl-tl"); tl.append(el("span", "", "朝"), el("span", "", d.ev.length ? (d.ev[d.ev.length - 1].t || "") + " 最後の動き" : ""));
@@ -1149,15 +1191,26 @@ const CTL = (function () {
     const sy = el("div", "ctl-say"), p = el("p"); p.append(el("small", "", "LUKA"), document.createTextNode(say(d)));
     sy.append(el("span", "orb"), p); w.appendChild(sy);
     w.appendChild(el("p", "ctl-note", (C.lot ? "左から縦に" + C.lot.map((x) => x.n).join("・") + "台の実際の並び。🔒は決まった枠の車。ほかの車がどの枠に入るかは仮の置き方です" : "枠の数は🚗の設定（全体" + C.cap + "台・軽以外" + C.capN + "台）から描いています。実際の並びとは違います。")));
-    box.appendChild(w);
+    // スライダーを動かしている最中は、スライダー自体は作り直さない（作り直すと指が離れて連続で動かせない。v1.19.0）
+    const old = box.firstChild, oldBar = keepRange && old && old.querySelector(".ctl-bar");
+    if (oldBar) {
+      [...old.children].forEach((ch) => { if (ch !== oldBar) ch.remove(); });
+      let before = true;
+      [...w.children].forEach((ch) => {
+        if (ch === bar) { before = false; oldBar.querySelector(".ctl-ticks").replaceWith(tk); oldBar.querySelector(".ctl-play").textContent = timer ? "❚❚" : "▶"; return; }
+        if (before) old.insertBefore(ch, oldBar); else old.appendChild(ch);
+      });
+    } else { box.textContent = ""; box.appendChild(w); }
     if (anim && over) SFX.play("alert");
   }
   function stop() { clearTimeout(timer); timer = null; }
   function play() {
     if (step >= sim.fr.length - 1) step = 0;
     const tick = () => {
-      draw(); const f = sim.fr[step];
-      SFX.play(f.ev ? (isOver(f.n, f.nN, C) ? "alert" : f.ev.k === "in" ? "in" : "out") : "scan");
+      draw(); const f = sim.fr[step], pf = step > 0 ? sim.fr[step - 1] : null;
+      // 警告音は「あふれ始め」の瞬間だけ（あふれたままの場面ごとには鳴らさない。v1.19.0）
+      const onset = isOver(f.n, f.nN, C) && !(pf && isOver(pf.n, pf.nN, C));
+      SFX.play(f.ev ? (onset ? "alert" : f.ev.k === "in" ? "in" : "out") : onset ? "alert" : "scan");
       if (step >= sim.fr.length - 1) { timer = null; draw(); return; }
       timer = setTimeout(() => { step++; tick(); }, 1100);
     };
@@ -1211,8 +1264,12 @@ $("nextbar").addEventListener("click", () => { const x = $("nextbar")._go; if (x
 
 // ---- ハツキの通知（v1.17.0）：注意がある日だけ、開いたときに上から降りてくる。押すとその場所へ
 let hnoteTimer = 0;
-function hatsukiNote(c) {
+const hnoteSeen = new Set();
+// 会長が何かしている最中（管制室・通話・入力中・ルカが考え中）は割り込まず、手が空いてから届ける。同じ知らせは1回だけ（v1.19.0）
+const busyNow = () => !$("ctl").hidden || !!call || sending || document.activeElement === $("q") || !!$("q").value.trim();
+function hatsukiNote(c, tries) {
   if (!c) return;
+  if (busyNow()) { if ((tries || 0) < 40) setTimeout(() => hatsukiNote(c, (tries || 0) + 1), 3000); return; }
   const C = c.ctl; let msg = "", go = null, goT = "";
   if (C) C.days.some((d, di) => {
     const oi = ctlOverAt(d, C); if (oi < 0) return false;
@@ -1226,7 +1283,8 @@ function hatsukiNote(c) {
     if (s) { msg = "会長、本日" + (s.t ? " " + s.t + "に" : "") + s.car.replace(/（.*$/, "") + "の入れ替えがございます。洗車・給油の段取りをお願いいたします。"; goT = "報告を見る ›"; }
   }
   if (!msg) { const m = (c.lists || []).find((l) => l.warn && /車検|点検/.test(l.h || "")); if (m) { msg = "会長、2週間以内に車検・点検の車が" + m.items.length + "台ございます。"; goT = "報告を見る ›"; } }
-  if (!msg) return;
+  if (!msg || hnoteSeen.has(msg)) return;
+  hnoteSeen.add(msg);
   if (!go) go = () => { const b = [...document.querySelectorAll(".card-brief")].pop(); if (b) b.scrollIntoView({ block: "start", behavior: "smooth" }); };
   const n = $("hnote"); $("hn-t").textContent = msg; $("hn-go").textContent = goT;
   n.hidden = false; n._go = go; SFX.play("note");
@@ -1300,11 +1358,11 @@ function intro() {
     // TIKITAKA → 会長認証（スキャン）→ 認証完了 → 時間帯のあいさつ → LUKA · ONLINE。合言葉は覚えたものが通った後なので手間は増えない
     const o = mkEl("div"); o.id = "intro";
     const scan = mkEl("div", "i-scan"), core = mkEl("div", "core i-core");
-    core.append(mkEl("i"), mkEl("i"), mkEl("b", "", "L"));
+    core.append(mkEl("i"), mkEl("i"), mkEl("b"));
     scan.append(mkEl("div", "i-ticks"), mkEl("div", "i-ring"), core);
     const auth = mkEl("div", "i-auth"), bar = mkEl("div", "i-bar"), fill = mkEl("b"), msg = mkEl("div", "i-msg");
     bar.appendChild(fill);
-    o.append(mkEl("div", "i-brand", "TIKITAKA"), scan, auth, bar, mkEl("div", "i-by", "TIKITAKA 秘書 · ハツキ"), msg, mkEl("div", "i-sub", "LUKA · ONLINE"));
+    o.append(mkEl("div", "i-brand", "TIKITAKA"), scan, auth, bar, mkEl("div", "i-by", "TIKITAKA 秘書 · ハツキ"), msg, mkEl("div", "i-sub", "LUKA · ONLINE"), mkEl("div", "i-skip", "タップで業務画面へ ›"));
     // 会長の絵があるとき：絵の中を会長から光の球へ流し、球のまわりでスキャン（球がルカの核になる）
     if (document.body.classList.contains("art-on")) {
       const pic = mkEl("div", "i-pic"), orb = mkEl("div", "i-orb");
@@ -1343,14 +1401,15 @@ function fmt(iso) { if (!iso) return ""; const d = new Date(iso); return (d.getM
 function start() {
   api("hello", { pass }).then((r) => {
     $("gate").hidden = true; $("main").hidden = false; setLine("on");
+    takeBrief(r);
     stamp(r.fetchedAt, r.ai ? "" : "（準備中：キー未設定）");
-    lastBrief = r.brief || null;
-    startNext();
     if ($("log").children.length) return;
     ensureArt(r.artV).then(() => intro()).then((shown) => {
       const hi = (shown ? greet() + "、会長。" : "会長、") + (r.brief ? "本日の報告です。何かお手伝いしましょうか？" : "何かお手伝いしましょうか？");
       const el = add("luka", "");
-      typeInto(el, hi, () => { if (r.brief) { addCard(r.brief).scrollIntoView({ block: "end", behavior: "smooth" }); setTimeout(() => hatsukiNote(r.brief), 2600); } });
+      // 報告は字幕を待たずにすぐ出す（v1.19.0）
+      if (lastBrief) { const card = addCard(lastBrief); typeInto(el, hi, () => card.scrollIntoView({ block: "end", behavior: "smooth" })); setTimeout(() => hatsukiNote(lastBrief), 2600); }
+      else typeInto(el, hi);
       say(hi);
     });
   }).catch((e) => {
@@ -1387,10 +1446,10 @@ function showRetry(on) {
 let hiddenAt = 0;
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
-  if (hiddenAt && Date.now() - hiddenAt >= 60000 && !$("main").hidden) intro();
+  if (hiddenAt && Date.now() - hiddenAt >= 60000 && !$("main").hidden) { intro(); refreshBrief(); }   // 戻ったら報告も取り直す（日をまたいだ「今日/明日」がずれないように。v1.19.0）
   hiddenAt = 0;
 });
-window.addEventListener("pageshow", (e) => { if (e.persisted && !$("main").hidden) intro(); });
+window.addEventListener("pageshow", (e) => { if (e.persisted && !$("main").hidden) { intro(); refreshBrief(); } });
 $("pass-go").addEventListener("click", () => {
   if (!$("pass").hidden) {
     const v = $("pass").value.trim();
@@ -1560,7 +1619,7 @@ $("mic").addEventListener("click", () => {
       holdOut: P.holds.filter((x) => x.out).map((x) => x.ri),
       names: $("p-names").value.split(/[、,，\n]/).map((s) => s.trim()).filter(Boolean) };
     $("p-save").disabled = true; msg("保存しています…");
-    api("parking_set", { pass, settings }).then((r) => { P = r; render(); msg("保存しました。ルカにはすぐ反映、料金早見は次の更新で反映されます"); })
+    api("parking_set", { pass, settings }).then((r) => { P = r; render(); msg("保存しました。ルカにはすぐ反映、料金早見は次の更新で反映されます"); refreshBrief(); })
       .catch((e) => msg("保存できませんでした：" + (e && e.message || e)))
       .finally(() => { $("p-save").disabled = false; });
   });
@@ -1639,13 +1698,14 @@ function stepsFor(q) {
   if (/予約|さん|様|号/.test(q)) return ["質問を解析", "予約を検索", "回答を作成"];
   return ["質問を解析", "予約データを照合", "回答を作成"];
 }
+// v1.19.0：本当の進み具合は分からないので「✓済み」にはしない。照会する順番を見せるだけ（Codex の指摘）
 function thinking(q) {
   const w = mkEl("div", "msg luka wait steps"), h = mkEl("div", "st-h");
-  h.append(mcore(), document.createTextNode("ANALYZING"));
+  h.append(mcore(), document.createTextNode("ANALYZING · 照会中"));
   w.appendChild(h); $("log").appendChild(w);
   const steps = stepsFor(q); let k = 0, cur = null, timer = null;
   (function next() {
-    if (cur) { cur.classList.remove("now"); cur.classList.add("done"); cur.firstChild.nodeValue = steps[k - 1]; }
+    if (cur) { cur.classList.remove("now"); cur.classList.add("past"); cur.firstChild.nodeValue = steps[k - 1]; }
     cur = mkEl("div", "st now"); cur.appendChild(document.createTextNode(steps[k] + "中")); w.appendChild(cur);
     w.scrollIntoView({ block: "end", behavior: "smooth" });
     k++;
@@ -1654,9 +1714,11 @@ function thinking(q) {
   w.stop = () => clearTimeout(timer);
   return w;
 }
+let sending = false;   // 答えを待っているあいだは次を送らない（Enter・質問のボタンからの二重送信。v1.19.0）
 function send(text, order) {
   text = String(text || "").trim();
-  if (!text) return;
+  if (!text || sending || call) return;
+  sending = true;
   if (canSpeak) speechSynthesis.cancel();
   add("me", text);
   if (order) add("luka", "承知しました、会長。");   // 会長命令のボタン：すぐ受けてから調べる（v1.17.0）
@@ -1666,13 +1728,14 @@ function send(text, order) {
   document.body.classList.add("thinking");
   const w = thinking(text);
   api("ask", { pass, question: text, history: chat.slice() }).then((r) => {
-    w.stop(); w.remove(); $("send").disabled = false;
+    w.stop(); w.remove(); $("send").disabled = false; sending = false;
     document.body.classList.remove("thinking");
     SFX.play("reply");
     const el = add("luka", "");
+    // カード（料金・台数）は字幕を待たずにすぐ出す（v1.19.0）
+    (r.cards || []).forEach((c) => addCard(c));
     typeInto(el, r.text, () => {
       if (r.sec) { const t = document.createElement("span"); t.className = "took"; t.textContent = r.sec + "秒"; el.appendChild(t); }
-      (r.cards || []).forEach((c) => addCard(c));
       if ((r.cards || []).length) $("log").lastChild.scrollIntoView({ block: "nearest", behavior: "smooth" });
     });
     chat.push({ role: "user", text }, { role: "model", text: r.text });
@@ -1680,7 +1743,7 @@ function send(text, order) {
     if (r.fetchedAt) stamp(r.fetchedAt);
     say(r.text, () => { if (talkMode && speakOn) listen(); });
   }).catch((e) => {
-    w.stop(); w.remove(); $("send").disabled = false;
+    w.stop(); w.remove(); $("send").disabled = false; sending = false;
     document.body.classList.remove("thinking");
     const m = String(e && e.message || e);
     if (/PASS:/.test(m)) { store.del("lukaPass"); pass = ""; $("main").hidden = true; $("gate").hidden = false; $("gate-msg").textContent = "合言葉が変わりました。入れ直してください"; return; }
@@ -1697,11 +1760,11 @@ $("chips").addEventListener("click", (e) => {
   if (b.dataset.brief) {
     // 本日の報告：Gemini は呼ばずに、最新の予約データから作り直す
     SFX.play("send");
-    api("hello", { pass }).then((r) => { lastBrief = r.brief || null; if (r.fetchedAt) stamp(r.fetchedAt); startNext(); })
-      .catch(() => { /* つながらなければ前の報告を出す */ })
-      .finally(() => {
-        if (!lastBrief) { add("luka", "会長、今日の予約データがまだありません。"); return; }
-        SFX.play("reply"); addCard(lastBrief).scrollIntoView({ block: "start", behavior: "smooth" });
+    api("hello", { pass }).then((r) => { takeBrief(r); return true; })
+      .catch(() => false)   // つながらなければ前の報告を「前回分」として出す（新しい報告のふりをしない。v1.19.0）
+      .then((fresh) => {
+        if (!lastBrief) { add("luka", fresh ? "会長、今日の予約データがまだありません。" : "会長、申し訳ございません。つながらず、報告を取り直せませんでした。"); return; }
+        SFX.play("reply"); addCard(fresh ? lastBrief : Object.assign({}, lastBrief, { _stale: true })).scrollIntoView({ block: "start", behavior: "smooth" });
       });
     return;
   }
@@ -1725,6 +1788,6 @@ $("chips").addEventListener("click", (e) => {
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.18.1 -->
+<!-- ルカ v1.19.0 -->
 </body>
 </html>
