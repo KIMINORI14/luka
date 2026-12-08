@@ -1056,7 +1056,7 @@ const CTL = (function () {
     const ev = sim.fr[step].ev;
     if (ev && ev.id === id && ev.sw) e.classList.add("sw");
     const top = el("div", "cn"); top.append(el("b", "", c.no), el("small", "", c.p || ""));
-    e.append(top, el("small", "cm", c.fx ? "🔒 " + (c.why || "固定") : String(c.m || "").split(/\s/)[0]));
+    e.append(top, el("small", "cm", c.fx ? "🔒 " + (String(c.why || "固定").replace(/キャンパス$/, "").replace(/（.*$/, "")) : String(c.m || "").split(/\s/)[0]));   // 枠が狭いので短く（レインボー・故障・整備中）
     return e;
   }
   // 列ごとに縦に並べる（上が1番）
@@ -1725,6 +1725,6 @@ $("chips").addEventListener("click", (e) => {
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.18.0 -->
+<!-- ルカ v1.18.1 -->
 </body>
 </html>
