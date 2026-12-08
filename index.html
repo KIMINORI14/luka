@@ -513,6 +513,21 @@ body.speaking .msg.luka.cur::before { animation: lorbtalk .32s ease-in-out infin
 .ctl-fc { display: flex; gap: 4px 8px; align-items: center; flex-wrap: wrap; margin-top: 5px; font-size: .7rem; color: var(--muted); }
 .ctl-fc b { display: inline-block; font-family: inherit; font-weight: 700; line-height: 1.5; font-size: .7rem; color: var(--warn); border: 1px solid rgba(255,179,71,.55); border-radius: 3px; padding: 0 6px; }
 .ctl-jump { justify-self: start; font: inherit; font-size: .85rem; font-weight: 700; color: #ff8a90; cursor: pointer; border: 1px solid rgba(255,59,68,.6); border-radius: 4px; padding: 6px 12px; background: rgba(255,59,68,.1); }
+
+/* 管制室：実際の並び（列ごとに縦。v1.18.0） */
+.lot-cols { display: grid; gap: 8px; }
+.lot-col { display: grid; gap: 0; align-content: start; }
+.lot-ch { display: flex; justify-content: space-between; align-items: baseline; padding: 0 3px 4px; font-size: .72rem; color: var(--muted); }
+.lot-ch b { font-family: "Zen Kaku Gothic New", sans-serif; font-weight: 900; color: #d9d9dd; font-size: .82rem; }
+.lot-col .slot { height: 50px; border: 0; border-top: 2px solid rgba(255,255,255,.5); border-left: 2px solid rgba(255,255,255,.5); border-right: 2px solid rgba(255,255,255,.5); padding: 4px 5px; }
+.lot-col .slot:last-child { border-bottom: 2px solid rgba(255,255,255,.5); }
+.lot-col.k .slot { border-color: rgba(164,141,84,.8); }
+.lot-col .slot .pn { left: auto; right: 4px; top: 2px; bottom: auto; text-align: right; font-size: .62rem; }
+.lot-col .car { align-content: center; justify-items: start; text-align: left; padding: 2px 6px; border-radius: 4px; }
+.lot-col .car .cn { display: flex; gap: 5px; align-items: baseline; }
+.car .cn small, .car .cm { font-size: .6rem; color: #c8c8cc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.car.fx { background: repeating-linear-gradient(135deg, #2a2a2e 0 6px, #232326 6px 12px); border: 1px dashed #77777d; box-shadow: none; }
+.car.fx .cm { color: #ffcf8a; }
 </style>
 </head>
 <body>
@@ -991,57 +1006,79 @@ function ctlOverAt(d, C) {
 }
 const CTL = (function () {
   let C = null, di = 0, step = 0, sim = null, timer = null;
+  // 枠：駐車場の実際の並び（C.lot＝parking.json の lot。左から縦に4・4・5台、右の列は軽向き。2026-12-08 本人）。無ければ設定の台数から普通枠・軽枠
+  function lotCols() {
+    if (C.lot && C.lot.length) return C.lot;
+    return [{ name: "普通", n: C.capN }].concat(C.cap > C.capN ? [{ name: "軽", n: C.cap - C.capN, kei: true }] : []);
+  }
   function simulate(d) {
-    const nS = C.capN, kS = Math.max(0, C.cap - C.capN), slots = new Array(nS + kS).fill(null), info = {};
+    const defs = [];
+    lotCols().forEach((c, ci) => { for (let j = 1; j <= c.n; j++) defs.push({ name: c.name + j, col: ci, kei: !!c.kei }); });
+    const slots = new Array(defs.length).fill(null), info = {};
+    const nI = defs.map((x, i) => i).filter((i) => !defs[i].kei), kI = defs.map((x, i) => i).filter((i) => defs[i].kei);
     let over = [];
     d.cars.forEach((c) => { info[c.id] = c; });
     d.ev.forEach((e) => { if (!info[e.id]) info[e.id] = e; });
-    const freeIn = (a, b) => { for (let j = a; j < b; j++) if (!slots[j]) return j; return -1; };
+    const freeIn = (list) => list.find((i) => !slots[i]);
     const place = (id) => {
-      let i = -1;
-      if (info[id].kei) { i = freeIn(nS, slots.length); if (i < 0) i = freeIn(0, nS); }
+      const c = info[id];
+      // 決まった枠のある車（故障・整備中・レインボー）はその枠へ
+      if (c.fx) { const k = defs.findIndex((x) => x.name === c.fx); if (k >= 0 && !slots[k]) { slots[k] = id; return; } }
+      let i;
+      if (c.kei) { i = freeIn(kI); if (i == null) i = freeIn(nI); }
       else {
-        i = freeIn(0, nS);
-        // 普通枠が軽で埋まっていて軽枠が空いていれば、軽を軽枠へ寄せる
-        if (i < 0) { const k = freeIn(nS, slots.length), j = slots.findIndex((x, q) => q < nS && x && info[x].kei); if (k >= 0 && j >= 0) { slots[k] = slots[j]; slots[j] = null; i = j; } }
+        i = freeIn(nI);
+        // 普通の枠が軽で埋まっていて軽向きの枠が空いていれば、軽をそちらへ寄せる（決まった枠の車は動かさない）
+        if (i == null) { const k = freeIn(kI), j = nI.find((q) => slots[q] && info[slots[q]].kei && !info[slots[q]].fx); if (k != null && j != null) { slots[k] = slots[j]; slots[j] = null; i = j; } }
       }
-      if (i < 0) over.push(id); else slots[i] = id;
+      if (i == null) over.push(id); else slots[i] = id;
     };
     const remove = (id) => {
       const i = slots.indexOf(id);
       if (i < 0) { over = over.filter((x) => x !== id); return; }
       slots[i] = null;
-      const k = over.findIndex((o) => i < nS || info[o].kei);   // あふれていた車を空いた枠へ（軽枠には軽だけ）
+      const k = over.findIndex((o) => !defs[i].kei || info[o].kei);   // あふれていた車を空いた枠へ（軽向きの枠には軽だけ）
       if (k >= 0) { slots[i] = over[k]; over.splice(k, 1); }
     };
-    d.cars.forEach((c) => place(c.id));
+    d.cars.filter((c) => c.fx).forEach((c) => place(c.id));   // 決まった枠の車から先に
+    d.cars.filter((c) => !c.fx).forEach((c) => place(c.id));
     const fr = [{ slots: slots.slice(), over: over.slice(), ev: null, n: d.cars.length, nN: d.cars.filter((c) => !c.kei).length }];
     d.ev.forEach((e) => {
       const at = slots.includes(e.id) || over.includes(e.id);
       if (e.v > 0 && !at) place(e.id); else if (e.v < 0) remove(e.id);
       fr.push({ slots: slots.slice(), over: over.slice(), ev: e, n: e.n, nN: e.nN });
     });
-    return { fr, info, nS, kS };
+    return { fr, info, defs };
   }
   const el = (t, c, x) => mkEl(t, c, x);
   function carEl(id, cls) {
-    const c = sim.info[id], e = el("div", "car" + (c.kei ? " kei" : "") + (cls ? " " + cls : ""));
+    const c = sim.info[id], e = el("div", "car" + (c.kei ? " kei" : "") + (c.fx ? " fx" : "") + (cls ? " " + cls : ""));
     const ev = sim.fr[step].ev;
     if (ev && ev.id === id && ev.sw) e.classList.add("sw");
-    e.append(el("b", "", c.no), el("small", "", c.p || ""), el("small", "", String(c.m || "").split(/\s/)[0]));
+    const top = el("div", "cn"); top.append(el("b", "", c.no), el("small", "", c.p || ""));
+    e.append(top, el("small", "cm", c.fx ? "🔒 " + (c.why || "固定") : String(c.m || "").split(/\s/)[0]));
     return e;
   }
-  function slotRow(cls, from, to, label0) {
-    const row = el("div", "lot-row " + cls), f = sim.fr[step], prev = step > 0 ? sim.fr[step - 1] : null, ev = f.ev;
-    for (let j = from; j < to; j++) {
-      const s = el("div", "slot"), id = f.slots[j];
-      s.appendChild(el("span", "pn", label0 + (j - from + 1)));
-      if (id) s.appendChild(carEl(id, ev && ev.id === id && ev.v > 0 ? "new" : prev && prev.slots[j] !== id ? "new" : ""));
-      // 出ていった車：前の場面でこの枠にいた車を、走り去るように消す
-      if (prev && prev.slots[j] && prev.slots[j] !== id && ev && ev.id === prev.slots[j] && ev.v < 0) s.appendChild(carEl(prev.slots[j], "gone"));
-      row.appendChild(s);
-    }
-    return row;
+  // 列ごとに縦に並べる（上が1番）
+  function lotEl() {
+    const f = sim.fr[step], prev = step > 0 ? sim.fr[step - 1] : null, ev = f.ev, cols = lotCols();
+    const g = el("div", "lot-cols"); g.style.gridTemplateColumns = "repeat(" + cols.length + ", minmax(0, 1fr))";
+    cols.forEach((c, ci) => {
+      const col = el("div", "lot-col" + (c.kei ? " k" : "")), h = el("div", "lot-ch");
+      h.append(el("b", "", c.name), el("small", "", c.n + "台" + (c.kei ? "・軽向き" : "")));
+      col.appendChild(h);
+      sim.defs.forEach((x, j) => {
+        if (x.col !== ci) return;
+        const s = el("div", "slot"), id = f.slots[j];
+        s.appendChild(el("span", "pn", x.name));
+        if (id) s.appendChild(carEl(id, ev && ev.id === id && ev.v > 0 ? "new" : prev && prev.slots[j] !== id ? "new" : ""));
+        // 出ていった車：前の場面でこの枠にいた車を、走り去るように消す
+        if (prev && prev.slots[j] && prev.slots[j] !== id && ev && ev.id === prev.slots[j] && ev.v < 0) s.appendChild(carEl(prev.slots[j], "gone"));
+        col.appendChild(s);
+      });
+      g.appendChild(col);
+    });
+    return g;
   }
   function say(d) {
     const oi = ctlOverAt(d, C), name = d.label === "今日" ? "本日" : d.label === "明日" ? "明日" : d.d;
@@ -1085,12 +1122,11 @@ const CTL = (function () {
       w.appendChild(jb);
     }
     const lot = el("div", "lot");
-    const h1 = el("div", "lot-h"); h1.append(el("b", "", "PARKING"), el("span", "", "普通枠 " + sim.nS + "（軽以外もここ）"));
-    lot.append(h1, slotRow("n", 0, sim.nS, "P"));
-    if (sim.kS) { const h2 = el("div", "lot-h"); h2.append(el("span", ""), el("span", "", "軽枠 " + sim.kS)); lot.append(h2, slotRow("k", sim.nS, sim.nS + sim.kS, "K")); }
+    const h1 = el("div", "lot-h"); h1.append(el("b", "", "PARKING"), el("span", "", "上から見た駐車場（上が1番）"));
+    lot.append(h1, lotEl());
     if (f.over.length) {
       const ov = el("div", "lot-over"), h3 = el("div", "lot-h"); h3.append(el("b", "", "OVERFLOW"), el("span", "", "枠に入らない " + f.over.length + "台"));
-      const r = el("div", "lot-row o"); f.over.forEach((id) => { const s = el("div", "slot"); s.appendChild(carEl(id, ev && ev.id === id ? "new" : "")); r.appendChild(s); });
+      const r = el("div", "lot-row o"); f.over.forEach((id) => { const s = el("div", "slot"); s.appendChild(carEl(id, ev && ev.id === id ? "new" : "")); r.appendChild(s); });   // 枠に入らない車
       ov.append(h3, r); lot.appendChild(ov);
     }
     w.appendChild(lot);
@@ -1112,7 +1148,7 @@ const CTL = (function () {
     trk.append(rg, tk, tl); bar.append(pl, trk); w.appendChild(bar);
     const sy = el("div", "ctl-say"), p = el("p"); p.append(el("small", "", "LUKA"), document.createTextNode(say(d)));
     sy.append(el("span", "orb"), p); w.appendChild(sy);
-    w.appendChild(el("p", "ctl-note", "枠の数は🚗の設定（全体" + C.cap + "台・軽以外" + C.capN + "台）から描いています。実際の並びとは違います。"));
+    w.appendChild(el("p", "ctl-note", (C.lot ? "左から縦に" + C.lot.map((x) => x.n).join("・") + "台の実際の並び。🔒は決まった枠の車。ほかの車がどの枠に入るかは仮の置き方です" : "枠の数は🚗の設定（全体" + C.cap + "台・軽以外" + C.capN + "台）から描いています。実際の並びとは違います。")));
     box.appendChild(w);
     if (anim && over) SFX.play("alert");
   }
@@ -1689,6 +1725,6 @@ $("chips").addEventListener("click", (e) => {
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.17.4 -->
+<!-- ルカ v1.18.0 -->
 </body>
 </html>
