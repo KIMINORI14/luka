@@ -389,7 +389,9 @@ body.speaking .msg.luka.cur::before { animation: lorbtalk .32s ease-in-out infin
 .nextbar .nx-w i.out { background: var(--red); }
 .nextbar .nx-c { flex: none; font-family: "Bebas Neue", sans-serif; font-size: 1.35rem; letter-spacing: .06em; line-height: 1; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 0 10px rgba(215,38,47,.55); }
 .nextbar .nx-c small { font-family: "Noto Sans JP", sans-serif; font-size: .62rem; color: var(--muted); margin-right: 4px; letter-spacing: 0; text-shadow: none; }
-.nextbar.soon .nx-c { color: #ff5a61; animation: blink 1s steps(2) infinite; }
+.nextbar .nx-c small.u { margin: 0 2px 0 1px; color: #cfcfd4; }
+.nextbar.soon .nx-c { color: #ff5a61; }
+.nextbar.now .nx-c { animation: blink 1s steps(2) infinite; }
 
 .chip.cmd { border-color: rgba(215,38,47,.55); }
 .row-h .en { font-family: "Bebas Neue", sans-serif; letter-spacing: .22em; color: var(--red); font-size: .85rem; margin-left: 8px; font-weight: 400; }
@@ -417,12 +419,25 @@ body.speaking .msg.luka.cur::before { animation: lorbtalk .32s ease-in-out infin
   text-shadow: 0 0 1px #e2323b; box-shadow: inset 0 0 0 1px rgba(226,50,59,.35); animation: stampin .38s cubic-bezier(.3,1.6,.5,1) .35s forwards; }
 .cstamp.done { top: auto; bottom: 12px; right: 12px; font-size: .95rem; border-radius: 50%; width: 64px; height: 64px; padding: 0; display: grid; place-items: center; text-align: center; line-height: 1.05; letter-spacing: .04em; transform: rotate(14deg); animation-delay: 2.1s; }
 .cstamp.done small { display: block; font-size: .55rem; letter-spacing: .1em; }
+.cstamp.done i { display: block; font-style: normal; font-size: .82rem; letter-spacing: .1em; line-height: 1.05; }
+.cstamp.done { align-content: center; gap: 1px; }
 @keyframes stampin { 0% { opacity: 0; transform: rotate(var(--r, -12deg)) scale(2.4); } 70% { opacity: .95; } 100% { opacity: .88; transform: rotate(var(--r, -12deg)) scale(1); } }
 .cstamp.done { --r: 14deg; }
-.card-brief .cstat b, .card-brief .cwd .who { position: relative; }
-.card-brief .cstat b::after, .card-brief .cwd .who::after { content: ""; position: absolute; inset: 1px -3px; background: #050505; border-radius: 1px; transform-origin: right; animation: redact .5s cubic-bezier(.6,0,.3,1) forwards; animation-delay: var(--rd, .7s); }
-.card-brief .cstat:nth-child(2) b::after { --rd: .85s; } .card-brief .cstat:nth-child(3) b::after { --rd: 1s; } .card-brief .cstat:nth-child(4) b::after { --rd: 1.15s; }
-.card-brief .cwd .who::after { --rd: 1.4s; }
+.card-brief .cclass b { position: relative; }
+.card-brief .cclass b::after { content: ""; position: absolute; inset: 0 -3px; background: #050505; border-radius: 1px; transform-origin: right; animation: redact .5s cubic-bezier(.6,0,.3,1) .6s forwards; }
+.calert.notice { background: var(--warn-soft); color: var(--warn); animation: none; border-bottom: 1px solid rgba(255,179,71,.35); }
+.calert.notice b { animation: none; }
+.card.noticing { border-color: rgba(255,179,71,.4); }
+.clist.notice .ch { color: var(--warn); } .clist.notice li { border-left-color: var(--warn); }
+.csec-h { font-size: .78rem; font-weight: 700; color: #b9b9bf; letter-spacing: .06em; display: flex; align-items: baseline; gap: 8px; margin-bottom: -4px; }
+.csec-h small { font-size: .72rem; color: var(--muted); font-weight: 400; }
+.cnext { font-size: .85rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 9px; border-radius: 6px; background: var(--surface2); }
+.cnext span { color: var(--muted); font-size: .74rem; }
+.cnext i { font-style: normal; font-size: .7rem; font-weight: 700; color: #fff; border-radius: 3px; padding: 0 5px; background: #2f6fd1; }
+.cnext i.out { background: var(--red); }
+.cjudge { display: grid; gap: 8px; padding: 10px; border-radius: 8px; border: 1px solid rgba(201,169,106,.4); background: linear-gradient(180deg, rgba(201,169,106,.08), rgba(201,169,106,.02)); }
+.cjudge .csec-h { color: #c9a96a; margin: 0; }
+.cjudge.none { border-color: var(--line); background: none; }
 @keyframes redact { to { transform: scaleX(0); } }
 .ctl-open { justify-self: start; font: inherit; font-size: .88rem; font-weight: 700; color: #fff; cursor: pointer; border: 1px solid var(--red); border-radius: 4px; padding: 7px 14px; background: linear-gradient(180deg, rgba(215,38,47,.22), rgba(143,13,20,.18)); box-shadow: 0 0 12px rgba(215,38,47,.3); }
 
@@ -494,6 +509,9 @@ body.speaking .msg.luka.cur::before { animation: lorbtalk .32s ease-in-out infin
 .ctl-say p small { display: block; font-family: "Bebas Neue", sans-serif; letter-spacing: .2em; color: var(--red); font-size: .75rem; }
 .ctl-say .orb { flex: none; width: 26px; height: 26px; border-radius: 50%; margin-top: 3px; background: radial-gradient(circle at 35% 30%, #fff 0%, #ffb3b6 18%, var(--red) 52%, var(--red-deep) 100%); box-shadow: 0 0 12px rgba(215,38,47,.8); animation: lorb 2.4s ease-in-out infinite; }
 .ctl-note { font-size: .7rem; color: #77777d; margin: 0; }
+.ctl-fc { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 5px; font-size: .7rem; color: var(--muted); }
+.ctl-fc b { display: inline-block; font-family: inherit; font-weight: 700; line-height: 1.5; font-size: .7rem; color: var(--warn); border: 1px solid rgba(255,179,71,.55); border-radius: 3px; padding: 0 6px; }
+.ctl-jump { justify-self: start; font: inherit; font-size: .85rem; font-weight: 700; color: #ff8a90; cursor: pointer; border: 1px solid rgba(255,59,68,.6); border-radius: 4px; padding: 6px 12px; background: rgba(255,59,68,.1); }
 </style>
 </head>
 <body>
@@ -849,21 +867,32 @@ function secSay(c) {
   if (!/^会長/.test(out[0])) out[0] = "会長、" + out[0];
   return out.slice(0, 2).join("");
 }
+const isOverList = (l) => /あふれ/.test(String(l.h || ""));
+function listEl(l) {
+  const s = mkEl("div", "clist" + (l.warn ? (isOverList(l) ? " warn" : " notice") : ""));
+  if (l.h) s.appendChild(mkEl("div", "ch", l.h));
+  if (l.items && l.items.length) { const u = mkEl("ul"); l.items.forEach((it, k) => { const li = mkEl("li", "", it); li.style.animationDelay = (0.25 + k * 0.06).toFixed(2) + "s"; u.appendChild(li); }); s.appendChild(u); }
+  return s;
+}
 function cardEl(c) {
   const e = mkEl("div", "card card-" + c.kind);
   // ALERT の帯：本日の報告・台数の見込みで、注意（warn）があるとき
-  const warns = (c.lists || []).filter((l) => l.warn && l.items && l.items.length).map((l) => { const h = String(l.h || ""); return /あふれ/.test(h) ? "駐車あふれ注意" : /車検|点検/.test(h) ? "車検・点検あり" : /入れ替え/.test(h) ? "入れ替えあり" : h.replace(/^[^\p{L}\p{N}]+/u, "").replace(/（.*$/, ""); })
-    .concat((c.bars || []).some((b) => b.warn) ? ["駐車あふれ注意"] : []);
-  if ((c.kind === "brief" || c.kind === "outlook") && warns.length) {
-    const a = mkEl("div", "calert"); a.append(mkEl("b", "", "ALERT"), mkEl("span", "", warns.filter((x, i, A) => A.indexOf(x) === i).join("・")));
-    e.appendChild(a); e.classList.add("alerting"); e._alert = true;
+  // v1.17.3：赤い ALERT（点滅・音）は駐車があふれるときだけ。車検・点検や入れ替えは静かな NOTICE（Codex の指摘：普段が静かなほど赤が効く）
+  const wl = (c.lists || []).filter((l) => l.warn && l.items && l.items.length);
+  const red = wl.some((l) => isOverList(l)) || (c.bars || []).some((b) => b.warn);
+  const notes = wl.filter((l) => !isOverList(l)).map((l) => { const h = String(l.h || ""); return /車検|点検/.test(h) ? "車検・点検あり" : /入れ替え/.test(h) ? "入れ替えあり" : h.replace(/^[^\p{L}\p{N}]+/u, "").replace(/（.*$/, ""); });
+  if ((c.kind === "brief" || c.kind === "outlook") && (red || notes.length)) {
+    const a = mkEl("div", "calert" + (red ? "" : " notice")); a.append(mkEl("b", "", red ? "ALERT" : "NOTICE"), mkEl("span", "", (red ? ["駐車あふれ注意"] : []).concat(notes).filter((x, i, A) => A.indexOf(x) === i).join("・")));
+    e.appendChild(a);
+    if (red) { e.classList.add("alerting"); e._alert = true; } else e.classList.add("noticing");
   }
   if (c.kind === "brief") {
-    // 極秘の報告（v1.17.0）：機密文書の帯と「極秘」の判子。数字と名前は黒塗りがはがれて出る。最後に「確認済」
+    // 極秘の報告（v1.17.0）：機密文書の帯と「極秘」の判子。最後に「報告作成 ルカ」の判子（v1.17.3：前は「確認済」＝人が確かめたように見えた）
+    // 黒塗りがはがれるのは文書番号だけ（v1.17.3：数字と名前は最初から読める）
     const n = new Date(), cl = mkEl("div", "cclass");
     cl.append(mkEl("span", "", "CLASSIFIED · 会長限定"), mkEl("b", "", "NO." + String(n.getMonth() + 1).padStart(2, "0") + String(n.getDate()).padStart(2, "0") + "-" + hhmm(n).replace(":", "")));
     cl.appendChild(mkEl("span", "cstamp", "極秘")); e.appendChild(cl);
-    const dn = mkEl("span", "cstamp done", "確認済"); dn.appendChild(mkEl("small", "", "ルカ")); e.appendChild(dn);
+    const dn = mkEl("span", "cstamp done"); dn.append(mkEl("i", "", "報告"), mkEl("i", "", "作成"), mkEl("small", "", "ルカ")); e.appendChild(dn);
     // ティキタカの秘書が持ってくる報告（v1.16.0）。数字はルカ、届けるのは秘書
     const k = mkEl("div", "csec"), t = mkEl("div");
     t.append(mkEl("div", "ckick", "TODAY'S BRIEFING"), mkEl("small", "", "ティキタカ 秘書 ハツキより"));
@@ -875,11 +904,24 @@ function cardEl(c) {
   hd.appendChild(tl);
   if (c.big) { const b = mkEl("div", "cbig", c.big); if (c.bigSub) b.appendChild(mkEl("small", "", c.bigSub)); hd.appendChild(b); }
   e.appendChild(hd);
-  if (c.kind === "brief") { const say = secSay(c); if (say) { const b = mkEl("div", "csay"), p = mkEl("p"); p.append(mkEl("small", "", "ハツキ"), document.createTextNode(say)); b.append(mkEl("span", "face"), p); e.appendChild(b); } }
+  if (c.kind === "brief") e.appendChild(mkEl("div", "csec-h", "概況"));
   if (c.stats && c.stats.length) {
     const g = mkEl("div", "cstats");
     c.stats.forEach((x) => { const t = mkEl("div", "cstat" + (x[2] ? " warn" : "")); t.append(mkEl("span", "", x[0]), mkEl("b", "", x[1])); g.appendChild(t); });
     e.appendChild(g);
+  }
+  // 本日の報告は二段（v1.17.3）：上に概況（台数・次の予定）、下にハツキの「会長のご判断が必要な事項」
+  if (c.kind === "brief") {
+    const x = nextMoves(c).find((q) => q.at > Date.now()), nx = mkEl("div", "cnext");
+    if (x) nx.append(mkEl("span", "", "次の予定"), mkEl("i", x.e.k, x.e.k === "in" ? "返却" : "貸出"), document.createTextNode((x.d.label === "今日" ? "" : x.d.label + " ") + x.e.t + "　" + x.e.no + " " + String(x.e.m || "").split(/\s/)[0]));
+    else nx.append(mkEl("span", "", "次の予定"), document.createTextNode("今日・明日の時刻のある返却・貸出はもうありません"));
+    e.appendChild(nx);
+    const j = mkEl("div", "cjudge" + (wl.length ? "" : " none")), jh = mkEl("div", "csec-h", "会長のご判断が必要な事項");
+    jh.appendChild(mkEl("small", "", wl.length ? wl.length + "件" : "なし"));
+    const b = mkEl("div", "csay"), p = mkEl("p"); p.append(mkEl("small", "", "ハツキ"), document.createTextNode(secSay(c))); b.append(mkEl("span", "face"), p);
+    j.append(jh, b);
+    wl.forEach((l) => j.appendChild(listEl(l)));
+    e.appendChild(j);
   }
   if (c.ctl && c.ctl.days && c.ctl.days.length) { const b = mkEl("button", "ctl-open", "🛰 管制室で見る"); b.type = "button"; e.appendChild(b); }
   if (c.bars && c.bars.length) {
@@ -920,12 +962,7 @@ function cardEl(c) {
     });
     e.appendChild(w);
   }
-  (c.lists || []).forEach((l) => {
-    const s = mkEl("div", "clist" + (l.warn ? " warn" : ""));
-    if (l.h) s.appendChild(mkEl("div", "ch", l.h));
-    if (l.items && l.items.length) { const u = mkEl("ul"); l.items.forEach((it, k) => { const li = mkEl("li", "", it); li.style.animationDelay = (0.25 + k * 0.06).toFixed(2) + "s"; u.appendChild(li); }); s.appendChild(u); }
-    e.appendChild(s);
-  });
+  (c.lists || []).forEach((l) => { if (c.kind === "brief" && wl.includes(l)) return; e.appendChild(listEl(l)); });   // 本日の報告の注意は上の「ご判断」に出した
   return e;
 }
 function addCard(c) {
@@ -1022,6 +1059,9 @@ const CTL = (function () {
     const w = el("div", "ctl-in");
     const top = el("div", "ctl-top"), tt = el("div", "t");
     tt.append(el("div", "ckick", "CONTROL ROOM"), el("b", "", "管制室"), el("small", "", "業務レンタカー大正店の駐車場　" + d.d + (d.off ? "（休み）" : "")));
+    // 実況ではなく予約からの予測（v1.17.3）
+    const fc = el("div", "ctl-fc"); fc.append(el("b", "", "予約からの予測"), el("span", "", "実際の出入りではありません　" + String(lastBrief.sub || "").replace(/（.*$/, "")));
+    tt.appendChild(fc);
     const x = el("button", "ctl-x", "✕"); x.type = "button"; x.setAttribute("aria-label", "閉じる"); x.onclick = close;
     top.append(tt, x); w.appendChild(top);
     const days = el("div", "ctl-days");
@@ -1036,6 +1076,12 @@ const CTL = (function () {
     const cn = el("span", "cnt" + (f.n > C.cap ? " over" : "")); cn.append(el("b", "", String(f.n)), document.createTextNode("／" + C.cap + "台"));
     const cnN = el("span", "cnt" + (f.nN > C.capN ? " over" : "")); cnN.append(document.createTextNode("軽以外 "), el("b", "", String(f.nN)), document.createTextNode("／" + C.capN));
     ck.append(tm, cn, cnN); w.appendChild(ck);
+    const oi = ctlOverAt(d, C);
+    if (oi >= 0 && step !== oi) {   // 最初にあふれる場面へ一度で飛ぶ（再生を最後まで見なくてよい）
+      const e0 = oi ? d.ev[oi - 1] : null, jb = el("button", "ctl-jump", "⚠ 最初にあふれる " + (e0 ? (e0.t || "時刻？") : "朝") + " へ");
+      jb.type = "button"; jb.onclick = () => { stop(); step = oi; draw(); SFX.play("alert"); };
+      w.appendChild(jb);
+    }
     const lot = el("div", "lot");
     const h1 = el("div", "lot-h"); h1.append(el("b", "", "PARKING"), el("span", "", "普通枠 " + sim.nS + "（軽以外もここ）"));
     lot.append(h1, slotRow("n", 0, sim.nS, "P"));
@@ -1064,7 +1110,7 @@ const CTL = (function () {
     trk.append(rg, tk, tl); bar.append(pl, trk); w.appendChild(bar);
     const sy = el("div", "ctl-say"), p = el("p"); p.append(el("small", "", "LUKA"), document.createTextNode(say(d)));
     sy.append(el("span", "orb"), p); w.appendChild(sy);
-    w.appendChild(el("p", "ctl-note", "枠の数は🚗の設定（全体" + C.cap + "台・軽以外" + C.capN + "台）から描いています。実際の並びとは違います。" + (lastBrief.sub || "")));
+    w.appendChild(el("p", "ctl-note", "枠の数は🚗の設定（全体" + C.cap + "台・軽以外" + C.capN + "台）から描いています。実際の並びとは違います。"));
     box.appendChild(w);
     if (anim && over) SFX.play("alert");
   }
@@ -1094,8 +1140,9 @@ const CTL = (function () {
 })();
 
 // ---- 次の動きのカウントダウン（上の帯。v1.17.0）：時刻のわかる今日・明日の返却・貸出のうち、いちばん近いもの
-function nextMoves() {
-  const C = lastBrief && lastBrief.ctl, out = [];
+function nextMoves(b) {
+  b = b || lastBrief;
+  const C = b && b.ctl, out = [];
   if (!C) return out;
   C.days.forEach((d, di) => d.ev.forEach((e, i) => {
     if (!e.t) return;
@@ -1114,8 +1161,11 @@ function nextTick() {
   b.hidden = false;
   const w = $("nx-w"); w.textContent = "";
   w.append(mkEl("i", x.e.k, x.e.k === "in" ? "返却" : "貸出"), document.createTextNode((x.d.label === "今日" ? "" : x.d.label + " ") + x.e.t + "　" + x.e.no + " " + String(x.e.m || "").split(/\s/)[0]));
-  const ms = x.at - Date.now(), c = $("nx-c"); c.textContent = ""; c.append(mkEl("small", "", "あと"), document.createTextNode(left(ms)));
-  b.classList.toggle("soon", ms < 15 * 60000);
+  // 普段は分単位。15分を切ったら赤で秒まで、点滅は最後の1分だけ（v1.17.3）
+  const ms = x.at - Date.now(), c = $("nx-c"); c.textContent = ""; c.appendChild(mkEl("small", "", "あと"));
+  if (ms < 15 * 60000) c.appendChild(document.createTextNode(left(ms)));
+  else { const m = Math.floor(ms / 60000), h = Math.floor(m / 60); if (h) c.append(document.createTextNode(String(h)), mkEl("small", "u", "時間")); c.append(document.createTextNode(String(m % 60)), mkEl("small", "u", "分")); }
+  b.classList.toggle("soon", ms < 15 * 60000); b.classList.toggle("now", ms < 60000);
   b._go = x;
 }
 function startNext() { clearInterval(nextTimer); nextTick(); nextTimer = setInterval(nextTick, 1000); }
@@ -1637,6 +1687,6 @@ $("chips").addEventListener("click", (e) => {
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.17.2 -->
+<!-- ルカ v1.17.3 -->
 </body>
 </html>
