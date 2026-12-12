@@ -122,6 +122,19 @@ button:disabled { opacity: .45; }
 .vrow { display: flex; gap: 8px; flex-wrap: wrap; }
 .vrow button { font: inherit; font-weight: 700; border: 0; border-radius: 4px; padding: 9px 16px; background: var(--red); color: #fff; cursor: pointer; }
 .vrow button.sub { background: transparent; color: var(--ink); border: 1px solid #5a5a60; }
+/* 🔎 予約を探す（v1.21.0） */
+.sset form { display: flex; gap: 6px; }
+.sset input { flex: 1; min-width: 0; font: inherit; font-size: 18px; padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface2); color: var(--ink); }
+.sset form button { font: inherit; font-weight: 700; border: 0; border-radius: 4px; padding: 0 16px; background: var(--red); color: #fff; }
+.shits { display: grid; gap: 8px; }
+.shit { border: 1px solid var(--line); border-left: 3px solid var(--red); border-radius: 6px; padding: 9px 11px; background: var(--surface2); display: grid; gap: 3px; }
+.shit .nm { font-weight: 700; font-size: 1.02rem; }
+.shit .nm small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+.shit .tag { display: inline-block; font-size: .72rem; padding: 1px 6px; border-radius: 3px; background: var(--red); color: #fff; margin-left: 6px; vertical-align: 2px; }
+.shit .tag.k { background: #5a5a60; }
+.shit .ln { font-size: .9rem; }
+.shit .ln.m { color: var(--muted); font-size: .8rem; }
+.shit a.tel { color: #fff; font-weight: 700; text-decoration: none; border: 1px solid #5a5a60; border-radius: 4px; padding: 3px 10px; display: inline-block; margin-top: 3px; justify-self: start; }
 .pset .ph { font-weight: 700; font-size: .85rem; color: var(--luka-ink); }
 .plist { display: grid; gap: 6px; }
 .prow { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; font-size: .9rem; background: var(--surface2); }
@@ -548,6 +561,7 @@ body.speaking .msg.luka.cur::before { animation: lorbtalk .32s ease-in-out infin
       <span class="brand" aria-hidden="true">TIKITAKA</span>
       <button type="button" class="speak-tg" id="speak-tg" aria-pressed="false" title="答えを声で読み上げる">🔊 読み上げ</button>
       <button type="button" class="speak-tg" id="voice-open" title="声の設定">⚙︎</button>
+      <button type="button" class="speak-tg" id="srch-open" title="予約を探す（電話番号・名前・号車）">🔎</button>
       <button type="button" class="speak-tg" id="park-open" title="車の使い方（店に置く台数の数え方）">🚗</button>
     </div>
     <div class="hero-body">
@@ -560,6 +574,17 @@ body.speaking .msg.luka.cur::before { animation: lorbtalk .32s ease-in-out infin
     </div>
     <div class="sub" id="sub">業務レンタカー大正店の質問係</div>
   </header>
+
+  <section class="vset sset" id="sset" hidden>
+    <b>🔎 予約を探す</b>
+    <form id="s-form" autocomplete="off">
+      <input id="s-q" inputmode="text" enterkeyhint="search" placeholder="電話番号（一部でも）・名前・号車" aria-label="電話番号・名前・号車">
+      <button type="submit">探す</button>
+    </form>
+    <p class="note" id="s-msg" style="padding:0"></p>
+    <div class="shits" id="s-hits"></div>
+    <div class="vrow"><button type="button" id="s-close" class="sub">閉じる</button></div>
+  </section>
 
   <section class="vset pset" id="pset" hidden>
     <b>🚗 車の使い方（店に置く台数の数え方）</b>
@@ -817,7 +842,7 @@ const inGas = !!(window.google && google.script && google.script.run);
 const GS_FN = { hello: (r, b) => r.hello(b.pass), ask: (r, b) => r.ask(b.pass, b.question, b.history),
   live: (r, b) => r.liveStart(b.pass, b.voice), tool: (r, b) => r.liveTool(b.pass, b.name, b.args),
   parking_get: (r, b) => r.parkingGet(b.pass), parking_set: (r, b) => r.parkingSet(b.pass, b.settings),
-  art: (r, b) => r.art(b.pass) };   // v1.19.0：Google の中で開いたときも絵を取れるように（前は呼び先が無かった）
+  art: (r, b) => r.art(b.pass), search: (r, b) => r.search(b.pass, b.query) };   // v1.19.0：Google の中で開いたときも絵を取れるように（前は呼び先が無かった）
 function api(fn, b) {
   return new Promise((res, rej) => {
     if (inGas) { GS_FN[fn](google.script.run.withSuccessHandler(res).withFailureHandler(rej), b); return; }
@@ -1426,8 +1451,12 @@ function start() {
     $("gate").hidden = true; $("main").hidden = false; setLine("on");
     takeBrief(r);
     stamp(r.fetchedAt, r.ai ? "" : "（準備中：キー未設定）");
+    // 料金早見の「予約を探す」から来たとき（#search）：起動の演出は飛ばして、すぐ探す画面を出す（v1.21.0）
+    const wantSearch = location.hash === "#search";
+    if (wantSearch) SEARCH.open();
     if ($("log").children.length) return;
-    ensureArt(r.artV).then(() => intro()).then((shown) => {
+    ensureArt(r.artV).then(() => (wantSearch ? false : intro())).then((shown) => {
+      if (wantSearch) return;   // 探すときは、あいさつ・報告・読み上げで画面を動かさない
       const hi = (shown ? greet() + "、会長。" : "会長、") + (r.brief ? "本日の報告です。何かお手伝いしましょうか？" : "何かお手伝いしましょうか？");
       const el = add("luka", "");
       // 報告は字幕を待たずにすぐ出す（v1.19.0）
@@ -1594,6 +1623,53 @@ $("mic").addEventListener("click", () => {
 });
 
 
+// ---- 🔎 予約を探す（v1.21.0）：電話番号（一部でも）・名前・号車。Gemini は通さず、予約データから探すだけ
+const SEARCH = (function () {
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const msg = (t) => { $("s-msg").textContent = t; };
+  let busy = false;
+  function render(r) {
+    const box = $("s-hits"); box.innerHTML = "";
+    const when = "予約データ " + fmt(r.fetchedAt) + " 時点（" + r.from.slice(5).replace("-", "/") + "〜" + r.to.slice(5).replace("-", "/") + "の予約）";
+    if (!r.count) { msg("見つかりませんでした。" + when + "。それより後の予約・終わった予約は出ません"); return; }
+    msg(r.count + "件" + (r.count > r.hits.length ? "（はじめの" + r.hits.length + "件）" : "") + "　" + when);
+    r.hits.forEach((h) => {
+      const c = mk("div", "shit");
+      const nm = mk("div", "nm", h.name || "（名前なし）");
+      if (h.kana) nm.appendChild(mk("small", "", h.kana));
+      if (h.now) nm.appendChild(mk("span", "tag", "貸出中"));
+      if (h.kind) nm.appendChild(mk("span", "tag k", h.kind));
+      c.appendChild(nm);
+      c.appendChild(mk("div", "ln", h.start + " 〜 " + h.end));
+      c.appendChild(mk("div", "ln", h.car + (h.ret && h.ret !== "大正店" ? "　返却：" + h.ret : "")));
+      if (h.tel) {
+        const dg = h.tel.normalize("NFKC").replace(/\D/g, "");
+        if (dg.length >= 10) { const a = mk("a", "tel", "📞 " + h.tel); a.href = "tel:" + dg; c.appendChild(a); }
+        else c.appendChild(mk("div", "ln", "TEL " + h.tel));
+      }
+      c.appendChild(mk("div", "ln m", "予約番号 " + h.ri));
+      box.appendChild(c);
+    });
+  }
+  function run() {
+    const q = $("s-q").value.trim();
+    if (!q || busy) return;
+    busy = true; msg("探しています…"); $("s-hits").innerHTML = "";
+    api("search", { pass, query: q }).then(render)
+      .catch((e) => msg("探せませんでした：" + String(e && e.message || e).replace(/^PASS:/, "")))
+      .finally(() => { busy = false; });
+  }
+  function open() {
+    $("sset").hidden = false; $("pset").hidden = true; $("vset").hidden = true;
+    $("sset").scrollIntoView({ block: "start" });
+    setTimeout(() => $("s-q").focus(), 50);
+  }
+  $("srch-open").addEventListener("click", () => { if ($("sset").hidden) open(); else $("sset").hidden = true; });
+  $("s-close").addEventListener("click", () => { $("sset").hidden = true; if (location.hash === "#search") history.replaceState(null, "", location.pathname + location.search); });
+  $("s-form").addEventListener("submit", (e) => { e.preventDefault(); $("s-q").blur(); run(); });
+  return { open };
+})();
+
 // ---- 🚗 車の使い方（社員が使っている車・押さえだが貸出中・いつも店にいる利用者）
 (function () {
   let P = null;
@@ -1630,7 +1706,7 @@ $("mic").addEventListener("click", () => {
       .catch((e) => msg("読み込めませんでした：" + (e && e.message || e)));
   }
   $("park-open").addEventListener("click", () => {
-    const s = $("pset"); s.hidden = !s.hidden; if (!s.hidden) { $("vset").hidden = true; load(); }
+    const s = $("pset"); s.hidden = !s.hidden; if (!s.hidden) { $("vset").hidden = true; $("sset").hidden = true; load(); }
   });
   $("p-close").addEventListener("click", () => { $("pset").hidden = true; });
   $("p-add").addEventListener("click", () => {
@@ -1819,6 +1895,6 @@ $("chips").addEventListener("click", (e) => {
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.20.0 -->
+<!-- ルカ v1.21.0 -->
 </body>
 </html>
