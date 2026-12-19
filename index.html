@@ -1160,8 +1160,8 @@ const CTL = (function () {
   const el = (t, c, x) => mkEl(t, c, x);
   function carEl(id, cls) {
     const c = sim.info[id], e = el("div", "car" + (c.kei ? " kei" : "") + (c.fx ? " fx" : "") + (c.os ? " os" : "") + (cls ? " " + cls : ""));
-    // 車を押すと「実際と違う車を直す」をその車で開く（決まった枠の車🔒は直せない）
-    if (cls !== "gone" && !c.fx) e.onclick = () => { stop(); fixOpen = true; fixHl = id; fixErr = ""; draw(); const r = document.querySelector('.fx-row[data-id="' + id + '"]'); if (r) r.scrollIntoView({ block: "center", behavior: "smooth" }); };
+    // 車を押すと「実際と違う車を直す」をその車で開く（v1.23.0：🔒の車も）
+    if (cls !== "gone") e.onclick = () => { stop(); fixOpen = true; fixHl = id; fixErr = ""; draw(); const r = document.querySelector('.fx-row[data-id="' + id + '"]'); if (r) r.scrollIntoView({ block: "center", behavior: "smooth" }); };
     const ev = sim.fr[step].ev;
     if (ev && ev.id === id && ev.sw) e.classList.add("sw");
     const top = el("div", "cn"); top.append(el("b", "", c.no), el("small", "", c.p || ""));
@@ -1200,7 +1200,7 @@ const CTL = (function () {
   function fixEl() {
     const box = el("div", "ctl-fix"), h = el("h3", "", "✎ 実際と違う車を直す"), cl = el("button", "", "閉じる");
     cl.type = "button"; cl.onclick = () => { fixOpen = false; fixHl = ""; draw(); }; h.appendChild(cl); box.appendChild(h);
-    box.appendChild(el("p", "hint", "予約から見た「いま店にいる／いない」です。違う車のボタンを押すと、いまの時刻で直します。直したとおりに数えるのは、その車の次の返却・貸出まで（そのあとは予約どおり）。料金早見の返却タブには次の更新で写ります。"));
+    box.appendChild(el("p", "hint", "予約から見た「いま店にいる／いない」です。違う車のボタンを押すと、いまの時刻で直します。直したとおりに数えるのは、その車の次の返却・貸出まで（そのあとは予約どおり）。🔒の車は、直すと🔒を外して予約どおりに数えます（「🔒に戻す」で元どおり）。料金早見の返却タブには次の更新で写ります。"));
     if (fixErr) box.appendChild(el("p", "err", fixErr));
     const here = nowHereSet(), rows = { os: [], in: [], out: [] };
     C.all.forEach((q) => rows[q.os ? "os" : here.has(q.id) ? "in" : "out"].push(q));
@@ -1211,8 +1211,12 @@ const CTL = (function () {
       const btn = (label, state, cls) => { const b = el("button", cls, fixBusy === q.id ? "…" : label); b.type = "button"; b.disabled = !!fixBusy; b.onclick = () => save(q, state); return b; };
       if (kind === "os") {
         const o = q.os, until = o.until ? "次の" + (o.k === "in" ? "返却" : "貸出") + " " + ymdhm(o.until) + " まで" : "元に戻すまで";
-        nm.appendChild(el("small", "os", ymdhm(o.at) + " に「" + (o.here ? "いる" : "いない") + "」と直した・" + (o.done ? "次の動きを過ぎたので予約どおり" : until)));
-        r.append(nm, btn("元に戻す", "clear", ""));
+        nm.appendChild(el("small", "os", ymdhm(o.at) + " に「" + (o.here ? "いる" : "いない") + "」と直した・" + (o.done ? "次の動きを過ぎたので予約どおり" : until) + (q.lk ? "・🔒（" + q.lk + "）を外している" : "")));
+        r.append(nm, btn(q.lk ? "🔒に戻す" : "元に戻す", "clear", ""));
+      } else if (q.lk) {
+        // もともと🔒の車（故障・整備中）：いつも店にある扱い。いない＝🔒を外して今はない／🔒外す＝店にあるまま予約どおりに数える
+        nm.appendChild(el("small", "", "🔒 " + q.lk + "（いつも店にある扱い）"));
+        r.append(nm, btn("いない", "away", "away"), btn("🔒外す", "here", "here"));
       } else if (kind === "in") { nm.appendChild(el("small", "", "予測：店にいる")); r.append(nm, btn("いない", "away", "away")); }
       else { nm.appendChild(el("small", "", "予測：店にいない")); r.append(nm, btn("いる", "here", "here")); }
       return r;
@@ -1969,6 +1973,6 @@ $("chips").addEventListener("click", (e) => {
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.22.0 -->
+<!-- ルカ v1.23.0 -->
 </body>
 </html>
