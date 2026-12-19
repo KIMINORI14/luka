@@ -537,6 +537,17 @@ body.speaking .msg.luka.cur::before { animation: lorbtalk .32s ease-in-out infin
 .car.os { border-color: #46d3c4; box-shadow: 0 0 0 1px #46d3c4, 0 3px 8px rgba(0,0,0,.6); cursor: pointer; }
 .car.os::before { content: "✎"; position: absolute; top: 1px; left: 3px; font-size: .62rem; color: #46d3c4; }
 .slot .car:not(.gone) { cursor: pointer; }
+.ctl-arr { display: grid; gap: 8px; padding: 10px; border: 1px solid rgba(255,179,71,.6); border-radius: 6px; background: rgba(58,42,18,.55); }
+.ctl-arr p { margin: 0; font-size: .82rem; line-height: 1.5; }
+.ctl-arr .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.ctl-arr .btns button { font: inherit; font-size: .88rem; font-weight: 700; min-height: 44px; padding: 0 14px; border-radius: 4px; cursor: pointer; color: #fff; border: 1px solid var(--line); background: rgba(255,255,255,.06); }
+.ctl-arr .btns button.save { border-color: var(--warn); background: rgba(255,179,71,.25); }
+.ctl-arr .btns button:disabled { opacity: .5; }
+.ctl-arr .err { color: #ff8a90; }
+.arr .slot { cursor: pointer; }
+.arr .slot:empty, .arr .slot:has(> .pn:only-child) { background: rgba(255,179,71,.05); }
+.car.selp { outline: 3px solid var(--warn); outline-offset: 1px; animation: none; box-shadow: 0 0 16px rgba(255,179,71,.8); }
+.car.pin::before { content: "📍"; position: absolute; top: 0; left: 2px; font-size: .58rem; }
 .ctl-fixbtn { justify-self: start; font: inherit; font-size: .88rem; font-weight: 700; color: #fff; cursor: pointer; border: 1px solid #46d3c4; border-radius: 4px; padding: 9px 14px; min-height: 44px; background: rgba(70,211,196,.12); }
 .ctl-fix { display: grid; gap: 8px; padding: 10px; border: 1px solid rgba(70,211,196,.5); border-radius: 6px; background: rgba(0,0,0,.55); }
 .ctl-fix h3 { margin: 0; font-size: .95rem; display: flex; align-items: center; gap: 8px; }
@@ -862,7 +873,7 @@ const GS_FN = { hello: (r, b) => r.hello(b.pass), ask: (r, b) => r.ask(b.pass, b
   live: (r, b) => r.liveStart(b.pass, b.voice), tool: (r, b) => r.liveTool(b.pass, b.name, b.args),
   parking_get: (r, b) => r.parkingGet(b.pass), parking_set: (r, b) => r.parkingSet(b.pass, b.settings),
   art: (r, b) => r.art(b.pass), search: (r, b) => r.search(b.pass, b.query),
-  onsite_set: (r, b) => r.onsiteSet(b.pass, b.car, b.state) };   // v1.22.0：管制室で「今いる／いない」を直す   // v1.19.0：Google の中で開いたときも絵を取れるように（前は呼び先が無かった）
+  onsite_set: (r, b) => r.onsiteSet(b.pass, b.car, b.state), layout_set: (r, b) => r.layoutSet(b.pass, b.slots) };   // v1.22.0：管制室で「今いる／いない」を直す   // v1.19.0：Google の中で開いたときも絵を取れるように（前は呼び先が無かった）
 function api(fn, b) {
   return new Promise((res, rej) => {
     if (inGas) { GS_FN[fn](google.script.run.withSuccessHandler(res).withFailureHandler(rej), b); return; }
@@ -1109,6 +1120,7 @@ function ctlOverAt(d, C) {
 const CTL = (function () {
   let C = null, di = 0, step = 0, sim = null, timer = null;
   let fixOpen = false, fixHl = "", fixBusy = "", fixErr = "";   // 実際と違う車を直す（v1.22.0）
+  let arr = null;   // 配置を合わせる（v1.24.0）：{ slots, over, sel, busy, err }
   // 枠：駐車場の実際の並び（C.lot＝parking.json の lot。左から縦に4・4・5台、右の列は軽向き。2026-12-08 本人）。無ければ設定の台数から普通枠・軽枠
   function lotCols() {
     if (C.lot && C.lot.length) return C.lot;
@@ -1159,19 +1171,19 @@ const CTL = (function () {
   }
   const el = (t, c, x) => mkEl(t, c, x);
   function carEl(id, cls) {
-    const c = sim.info[id], e = el("div", "car" + (c.kei ? " kei" : "") + (c.fx ? " fx" : "") + (c.os ? " os" : "") + (cls ? " " + cls : ""));
-    // 車を押すと「実際と違う車を直す」をその車で開く（v1.23.0：🔒の車も）
-    if (cls !== "gone") e.onclick = () => { stop(); fixOpen = true; fixHl = id; fixErr = ""; draw(); const r = document.querySelector('.fx-row[data-id="' + id + '"]'); if (r) r.scrollIntoView({ block: "center", behavior: "smooth" }); };
+    const c = sim.info[id], e = el("div", "car" + (c.kei ? " kei" : "") + (c.fx && (!c.pin || c.why) ? " fx" : "") + (c.pin ? " pin" : "") + (c.os ? " os" : "") + (arr && arr.sel === id ? " selp" : "") + (cls ? " " + cls : ""));
+    // 車を押すと「実際と違う車を直す」をその車で開く（v1.23.0：🔒の車も）。配置を合わせている間は枠を押す方で扱う
+    if (cls !== "gone" && !arr) e.onclick = () => { stop(); fixOpen = true; fixHl = id; fixErr = ""; draw(); const r = document.querySelector('.fx-row[data-id="' + id + '"]'); if (r) r.scrollIntoView({ block: "center", behavior: "smooth" }); };
     const ev = sim.fr[step].ev;
     if (ev && ev.id === id && ev.sw) e.classList.add("sw");
     const top = el("div", "cn"); top.append(el("b", "", c.no), el("small", "", c.p || ""));
-    e.append(top, el("small", "cm", c.fx ? "🔒 " + (String(c.why || "固定").replace(/キャンパス$/, "").replace(/（.*$/, "")) : String(c.m || "").split(/\s/)[0]));   // 枠が狭いので短く（レインボー・故障・整備中）
+    e.append(top, el("small", "cm", c.why && c.fx ? "🔒 " + (String(c.why || "固定").replace(/キャンパス$/, "").replace(/（.*$/, "")) : String(c.m || "").split(/\s/)[0]));   // 枠が狭いので短く（レインボー・故障・整備中）
     return e;
   }
   // 列ごとに縦に並べる（上が1番）
   function lotEl() {
-    const f = sim.fr[step], prev = step > 0 ? sim.fr[step - 1] : null, ev = f.ev, cols = lotCols();
-    const g = el("div", "lot-cols"); g.style.gridTemplateColumns = "repeat(" + cols.length + ", minmax(0, 1fr))";
+    const f = arr ? { slots: arr.slots, over: arr.over, ev: null } : sim.fr[step], prev = !arr && step > 0 ? sim.fr[step - 1] : null, ev = f.ev, cols = lotCols();
+    const g = el("div", "lot-cols" + (arr ? " arr" : "")); g.style.gridTemplateColumns = "repeat(" + cols.length + ", minmax(0, 1fr))";
     cols.forEach((c, ci) => {
       const col = el("div", "lot-col" + (c.kei ? " k" : "")), h = el("div", "lot-ch");
       h.append(el("b", "", c.name), el("small", "", c.n + "台" + (c.kei ? "・軽向き" : "")));
@@ -1180,6 +1192,7 @@ const CTL = (function () {
         if (x.col !== ci) return;
         const s = el("div", "slot"), id = f.slots[j];
         s.appendChild(el("span", "pn", x.name));
+        if (arr) s.onclick = () => arrTap(j);
         if (id) s.appendChild(carEl(id, ev && ev.id === id && ev.v > 0 ? "new" : prev && prev.slots[j] !== id ? "new" : ""));
         // 出ていった車：前の場面でこの枠にいた車を、走り去るように消す
         if (prev && prev.slots[j] && prev.slots[j] !== id && ev && ev.id === prev.slots[j] && ev.v < 0) s.appendChild(carEl(prev.slots[j], "gone"));
@@ -1238,6 +1251,46 @@ const CTL = (function () {
       SFX.play("scan"); draw();
     }).catch((e) => { fixBusy = ""; fixErr = String(e && e.message || e).replace(/^PASS:/, ""); draw(); });
   }
+  // ---- 配置を合わせる（v1.24.0・2026-12-19 本人「実際に配置されている通りに配置も変更したい」）
+  //  今日のいまの場面から始め、車を押す→実際に止まっている枠を押す（入っている車とは入れ替え）。保存すると枠と車の組をサーバーに覚える
+  function nowStepOf(d) { const now = hhmm(new Date()); let st = 0; d.ev.forEach((e, j) => { if (evT(e) <= now) st = j + 1; }); return st; }
+  function arrStart() {
+    stop(); fixOpen = false;
+    const k = C.days.findIndex((d) => d.label === "今日"); if (k < 0) return;
+    di = k; sim = simulate(C.days[di]); step = nowStepOf(C.days[di]);
+    const f = sim.fr[step]; arr = { slots: f.slots.slice(), over: f.over.slice(), sel: null, busy: false, err: "" };
+    draw();
+  }
+  function arrTap(j) {
+    const id = arr.slots[j];
+    if (!arr.sel) { if (id) arr.sel = id; draw(); return; }
+    if (arr.sel === id) { arr.sel = null; draw(); return; }
+    const from = arr.slots.indexOf(arr.sel), mv = arr.sel;
+    if (from >= 0) arr.slots[from] = id || null;
+    else { arr.over = arr.over.filter((x) => x !== mv); if (id) arr.over.push(id); }
+    arr.slots[j] = mv; arr.sel = null; SFX.play("in"); draw();
+  }
+  function arrEl() {
+    const b = el("div", "ctl-arr");
+    b.appendChild(el("p", "", arr.sel ? "「" + sim.info[arr.sel].no + "」を選びました。実際に止まっている枠を押してください（入っている車とは入れ替わります）。もう一度押すと選ぶのをやめます。" : "📍 配置を合わせる：動かす車を押してから、実際に止まっている枠を押してください。終わったら「この配置で保存」。いない車・いる車は先に「✎ 実際と違う車を直す」で直してください。"));
+    if (arr.err) b.appendChild(el("p", "err", arr.err));
+    const bs = el("div", "btns"), mk = (t, cls, fn) => { const x = el("button", cls, t); x.type = "button"; x.disabled = arr.busy; x.onclick = fn; bs.appendChild(x); };
+    mk(arr.busy ? "保存中…" : "この配置で保存", "save", () => { const m = {}; arr.slots.forEach((id, j) => { if (id) m[sim.defs[j].name] = id; }); saveLayout(m); });
+    mk("やめる", "", () => { arr = null; draw(); });
+    if (C.layoutAt) mk("仮の置き方に戻す", "", () => saveLayout(null));
+    b.appendChild(bs);
+    return b;
+  }
+  function saveLayout(m) {
+    arr.busy = true; arr.err = ""; draw();
+    api("layout_set", { pass, slots: m }).then((r) => {
+      takeBrief(r); arr = null;
+      C = lastBrief && lastBrief.ctl;
+      if (!C || !C.days.length) { close(); return; }
+      const k = C.days.findIndex((d) => d.label === "今日"); di = k >= 0 ? k : 0; sim = simulate(C.days[di]); step = nowStepOf(C.days[di]);
+      SFX.play("scan"); draw();
+    }).catch((e) => { arr.busy = false; arr.err = String(e && e.message || e).replace(/^PASS:/, ""); draw(); });
+  }
   function say(d) {
     const oi = ctlOverAt(d, C), name = d.label === "今日" ? "本日" : d.label === "明日" ? "明日" : d.d;
     let peak = d.cars.length, at = "朝";
@@ -1256,7 +1309,7 @@ const CTL = (function () {
     return "会長、" + name + "は最大" + peak + "台（" + at + "）で、全体" + C.cap + "台・軽以外" + C.capN + "台の枠に収まります。";
   }
   function draw(anim, keepRange) {
-    const box = $("ctl"), d = C.days[di], f = sim.fr[step], ev = f.ev, over = isOver(f.n, f.nN, C);
+    const box = $("ctl"), d = C.days[di], f0 = sim.fr[step], f = arr ? Object.assign({}, f0, { slots: arr.slots, over: arr.over, ev: null }) : f0, ev = f.ev, over = isOver(f.n, f.nN, C);
     const w = el("div", "ctl-in");
     const top = el("div", "ctl-top"), tt = el("div", "t");
     tt.append(el("div", "ckick", "CONTROL ROOM"), el("b", "", "管制室"), el("small", "", "業務レンタカー大正店の駐車場　" + d.d + (d.off ? "（休み）" : "")));
@@ -1270,7 +1323,7 @@ const CTL = (function () {
     const days = el("div", "ctl-days");
     C.days.forEach((dd, k) => {
       const b = el("button", ctlOverAt(dd, C) >= 0 ? "over" : "", dd.label + " " + dd.d); b.type = "button"; b.setAttribute("aria-pressed", String(k === di));
-      b.onclick = () => { stop(); di = k; sim = simulate(C.days[di]); step = 0; draw(true); };
+      b.onclick = () => { stop(); arr = null; di = k; sim = simulate(C.days[di]); step = 0; draw(true); };
       days.appendChild(b);
     });
     w.appendChild(days);
@@ -1285,16 +1338,18 @@ const CTL = (function () {
       jb.type = "button"; jb.onclick = () => { stop(); step = oi; draw(); SFX.play("alert"); };
       w.appendChild(jb);
     }
+    if (arr) w.appendChild(arrEl());
+    else if (d.label === "今日" && !timer) { const ab = el("button", "ctl-fixbtn", "📍 配置を合わせる"); ab.type = "button"; ab.style.borderColor = "var(--warn)"; ab.style.background = "rgba(255,179,71,.12)"; ab.onclick = arrStart; w.appendChild(ab); }
     const lot = el("div", "lot");
     const h1 = el("div", "lot-h"); h1.append(el("b", "", "PARKING"), el("span", "", "上から見た駐車場（上が1番）"));
     lot.append(h1, lotEl());
     if (f.over.length) {
       const ov = el("div", "lot-over"), h3 = el("div", "lot-h"); h3.append(el("b", "", "OVERFLOW"), el("span", "", "枠に入らない " + f.over.length + "台"));
-      const r = el("div", "lot-row o"); f.over.forEach((id) => { const s = el("div", "slot"); s.appendChild(carEl(id, ev && ev.id === id ? "new" : "")); r.appendChild(s); });   // 枠に入らない車
+      const r = el("div", "lot-row o"); f.over.forEach((id) => { const s = el("div", "slot"); s.appendChild(carEl(id, ev && ev.id === id ? "new" : "")); if (arr) s.onclick = () => { arr.sel = arr.sel === id ? null : id; draw(); }; r.appendChild(s); });   // 枠に入らない車
       ov.append(h3, r); lot.appendChild(ov);
     }
     w.appendChild(lot);
-    if (C.all && C.all.length) {
+    if (C.all && C.all.length && !arr) {
       if (!fixOpen) { const fb = el("button", "ctl-fixbtn", "✎ 実際と違う車を直す"); fb.type = "button"; fb.onclick = () => { stop(); fixOpen = true; fixHl = ""; fixErr = ""; draw(); }; w.appendChild(fb); }
       else w.appendChild(fixEl());
     }
@@ -1304,7 +1359,7 @@ const CTL = (function () {
       if (ev.tag) evb.appendChild(el("span", "tg", ev.tag)); if (ev.sw) evb.appendChild(el("span", "tg", "🔁入替"));
       evb.appendChild(el("span", "d", ev.v > 0 ? "+1" : ev.v < 0 ? "−1" : "±0"));
     } else evb.textContent = "朝（開店時）に店にある車 " + f.n + "台。▶ で今日の流れを再生します";
-    w.appendChild(evb);
+    if (!arr) w.appendChild(evb);
     const bar = el("div", "ctl-bar"), pl = el("button", "ctl-play", timer ? "❚❚" : "▶"); pl.type = "button"; pl.setAttribute("aria-label", "再生");
     pl.onclick = () => { if (timer) { stop(); draw(); } else play(); };
     const trk = el("div", "ctl-track"), rg = document.createElement("input");
@@ -1313,10 +1368,10 @@ const CTL = (function () {
     const tk = el("div", "ctl-ticks");
     sim.fr.forEach((q, k) => tk.appendChild(el("i", (isOver(q.n, q.nN, C) ? "over" : q.ev ? q.ev.k : "") + (k === step ? " cur" : ""))));
     const tl = el("div", "ctl-tl"); tl.append(el("span", "", "朝"), el("span", "", d.ev.length ? (d.ev[d.ev.length - 1].t || "") + " 最後の動き" : ""));
-    trk.append(rg, tk, tl); bar.append(pl, trk); w.appendChild(bar);
+    trk.append(rg, tk, tl); bar.append(pl, trk); if (!arr) w.appendChild(bar);
     const sy = el("div", "ctl-say"), p = el("p"); p.append(el("small", "", "LUKA"), document.createTextNode(say(d)));
     sy.append(el("span", "orb"), p); w.appendChild(sy);
-    w.appendChild(el("p", "ctl-note", (C.lot ? "左から縦に" + C.lot.map((x) => x.n).join("・") + "台の実際の並び。🔒は決まった枠の車。ほかの車がどの枠に入るかは仮の置き方です" : "枠の数は🚗の設定（全体" + C.cap + "台・軽以外" + C.capN + "台）から描いています。実際の並びとは違います。")));
+    w.appendChild(el("p", "ctl-note", (C.lot ? "左から縦に" + C.lot.map((x) => x.n).join("・") + "台の実際の並び。🔒は決まった枠の車。" + (C.layoutAt ? "📍は " + ymdhm(C.layoutAt) + " に合わせた実際の置き場所（その車が貸し出されるまで）。ほかの車は仮の置き方です" : "どの枠に入るかは仮の置き方です（📍 配置を合わせる で実際に合わせられます）") : "枠の数は🚗の設定（全体" + C.cap + "台・軽以外" + C.capN + "台）から描いています。実際の並びとは違います。")));
     // スライダーを動かしている最中は、スライダー自体は作り直さない（作り直すと指が離れて連続で動かせない。v1.19.0）
     const old = box.firstChild, oldBar = keepRange && old && old.querySelector(".ctl-bar");
     if (oldBar) {
@@ -1345,13 +1400,13 @@ const CTL = (function () {
   function open(dayIndex, at) {
     C = lastBrief && lastBrief.ctl;
     if (!C || !C.days.length) { add("luka", "会長、駐車場のデータがまだありません。予約データが届いてからもう一度お願いいたします。"); return; }
-    di = Math.min(dayIndex || 0, C.days.length - 1); sim = simulate(C.days[di]); fixOpen = false; fixHl = ""; fixErr = ""; fixBusy = "";
+    di = Math.min(dayIndex || 0, C.days.length - 1); sim = simulate(C.days[di]); fixOpen = false; fixHl = ""; fixErr = ""; fixBusy = ""; arr = null;
     if (at != null) step = Math.max(0, Math.min(at, sim.fr.length - 1));
     else if (C.days[di].label === "今日") { const now = hhmm(new Date()); step = 0; C.days[di].ev.forEach((e, k) => { if (evT(e) <= now) step = k + 1; }); }
     else step = 0;
     $("ctl").hidden = false; document.body.style.overflow = "hidden"; SFX.play("scan"); draw(true);
   }
-  function close() { stop(); $("ctl").hidden = true; $("ctl").textContent = ""; document.body.style.overflow = ""; }
+  function close() { stop(); arr = null; $("ctl").hidden = true; $("ctl").textContent = ""; document.body.style.overflow = ""; }
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("ctl").hidden) close(); });
   return { open, close };
 })();
@@ -1973,6 +2028,6 @@ $("chips").addEventListener("click", (e) => {
 
 if (pass) start(); else { $("gate").hidden = false; }
 </script>
-<!-- ルカ v1.23.0 -->
+<!-- ルカ v1.24.0 -->
 </body>
 </html>
